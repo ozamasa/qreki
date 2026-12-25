@@ -6,6 +6,13 @@ Qreki converts between Gregorian dates and Japanese lunisolar dates.
 0.1.0 以降は Ruby 3.3 以上が必要です。CI の対象は 3.3、3.4、4.0 です。
 旧暦からの逆変換とコマンドライン機能は 0.1.0 で追加しました。
 
+## ブラウザで試す
+
+[月とこよみを開く](https://ozamasa.github.io/qreki/) · [Rubyで試す](https://ozamasa.github.io/qreki/#lab)
+
+日付を選んで旧暦や月齢を調べたり、十五夜と満月の日を比べたりできます。
+「Rubyで試す」では、Rubyをインストールせずに、選んだ日のコードを編集して実行できます。
+
 ## Installation
 
 Add this line to your application's Gemfile:
