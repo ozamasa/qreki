@@ -1,0 +1,27 @@
+name: Ruby
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ['3.3', '3.4', '4.0']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+      - run: bundle exec rake
+        env:
+          QREKI_FULL_SCAN: ${{ matrix.ruby == '4.0' && '1' || '0' }}
+      - name: Check installed gem and CLI
+        run: |
+          gem build qreki.gemspec --output /tmp/qreki.gem
+          gem install --local --no-document /tmp/qreki.gem
+          cd /tmp
+          qreki 2033-12-22 | grep '閏11月1日'
+          ruby -rqreki -e 'abort unless Qreki.to_date(2033, 11, 1, uruu: true) == Date.new(2033, 12, 22)'

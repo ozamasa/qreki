@@ -17,9 +17,9 @@ module Qreki
     attr_accessor :year, :uruu, :month, :day, :rokuyou, :sekki
   end
 
-  $k = Math::PI / 180.0  # Pi
-  $tz = - (9.0 / 24.0)   # タイムゾーンオフセット
-  $rm_sun0 = 0           # 太陽黄経
+  RAD_PER_DEGREE = Math::PI / 180.0  # Pi
+  JST_TO_UTC = - (9.0 / 24.0)   # タイムゾーンオフセット
+  ROKUYOU = %w(大安 赤口 先勝 友引 先負 仏滅).map(&:freeze).freeze
 
   #=========================================================================
   # 旧暦算出
@@ -44,7 +44,7 @@ module Qreki
     qreki.uruu    = array[1]
     qreki.month   = array[2]
     qreki.day     = array[3]
-    qreki.rokuyou = rokuyou(tm.year, tm.month, tm.day)
+    qreki.rokuyou = rokuyou_for(qreki.month, qreki.day)
     qreki.sekki   = sekki(tm.year, tm.month, tm.day)
     qreki
   end
@@ -74,12 +74,12 @@ module Qreki
     # -----------------------------------------------------------------------
     #  計算対象の直前にあたる二分二至の時刻を求める
     # -----------------------------------------------------------------------
-    chu[0] = calc_chu(tm, 90)
+    chu[0], solar_longitude = chu_with_longitude(tm, 90)
 
     # -----------------------------------------------------------------------
     #  上で求めた二分二至の時の太陽黄経をもとに朔日行列の先頭に月名をセット
     # -----------------------------------------------------------------------
-    m[0][0] = ( $rm_sun0 / 30.0 ).to_i + 2
+    m[0][0] = ( solar_longitude / 30.0 ).to_i + 2
 
     # -----------------------------------------------------------------------
     #  中気の時刻を計算（３回計算する）
@@ -100,7 +100,7 @@ module Qreki
       saku[i] = calc_saku(saku[i - 1] + 30)
       # 前と同じ時刻を計算した場合（両者の差が26日以内）には、初期値を
       # +33日にして再実行させる。
-      if (saku[i - 1].to_i.abs - saku[i].to_i) <= 26
+      if (saku[i - 1].to_i - saku[i].to_i).abs <= 26
         saku[i] = calc_saku(saku[i - 1] + 35)
       end
     end
@@ -175,7 +175,7 @@ module Qreki
         break
       end
     end
-    i_tmp -= 1 if state == 0 || state == 1
+    i_tmp -= 1 if state == 1
     i = i_tmp
 
     kyureki[1] = m[i][1]
@@ -193,7 +193,13 @@ module Qreki
       kyureki[0] -= 1
     end
 
-    [kyureki[0], kyureki[1], kyureki[2], kyureki[3]]
+    # Follow the leap-November convention. The quarterly calculation
+    # otherwise inserts a second leap month (leap July) before winter.
+    if year == 2033 && (825...1222).cover?(mon * 100 + day)
+      kyureki[1] = false
+      kyureki[2] += 1
+    end
+    kyureki
   end
 
   # =========================================================================
@@ -204,24 +210,27 @@ module Qreki
   #    longitude ..... 求める対象（90:二分二至,30:中気））
   #  戻り値
   #    求めた時刻（JSTユリウス日）を返す。
-  #    グローバル変数 $rm_sun0 に、その時の太陽黄経をセットする。
   #
   #  ※ 引数、戻り値ともユリウス日で表し、時分秒は日の小数で表す。
   #     力学時とユリウス日との補正時刻=0.0secと仮定
   # =========================================================================
   def self.calc_chu(tm, longitude)
+    chu_with_longitude(tm, longitude).first
+  end
+
+  def self.chu_with_longitude(tm, longitude)
     # -----------------------------------------------------------------------
     #  時刻引数を小数部と整数部とに分解する（精度を上げるため）
     # -----------------------------------------------------------------------
     tm1 = tm.to_i
-    tm2 = tm - tm1 + $tz  # JST -> UTC
+    tm2 = tm - tm1 + JST_TO_UTC  # JST -> UTC
 
     # -----------------------------------------------------------------------
     # 直前の二分二至の黄経 λsun0 を求める
     # -----------------------------------------------------------------------
     t = (tm2 + 0.5) / 36525.0 + (tm1 - 2451545.0) / 36525.0
     rm_sun  = longitude_sun(t)
-    $rm_sun0 = longitude * (rm_sun / longitude.to_f).to_i
+    target_longitude = longitude * (rm_sun / longitude.to_f).to_i
 
     # -----------------------------------------------------------------------
     #  繰り返し計算によって直前の二分二至の時刻を計算する
@@ -241,7 +250,7 @@ module Qreki
       # -------------------------------------------------------------------
       #  黄経差 Δλ＝λsun －λsun0
       # -------------------------------------------------------------------
-      delta_rm = rm_sun - $rm_sun0
+      delta_rm = rm_sun - target_longitude
 
       # -------------------------------------------------------------------
       #  Δλの引き込み範囲（±180°）を逸脱した場合には、補正を行う
@@ -275,8 +284,9 @@ module Qreki
     #  戻り値の作成
     #    時刻引数を合成し、戻り値（JSTユリウス日）とする
     # -----------------------------------------------------------------------
-    tm2 + tm1 - $tz
+    [tm2 + tm1 - JST_TO_UTC, target_longitude]
   end
+  private_class_method :chu_with_longitude
 
   # =========================================================================
   #  直前の朔の時刻を求める
@@ -293,13 +303,13 @@ module Qreki
     # -----------------------------------------------------------------------
     #  ループカウンタのセット
     # -----------------------------------------------------------------------
-    lc = 1
+    lc = 0
 
     # -----------------------------------------------------------------------
     #  時刻引数を小数部と整数部とに分解する（精度を上げるため）
     # -----------------------------------------------------------------------
     tm1 = tm.to_i
-    tm2 = tm - tm1 + $tz  # JST -> UTC
+    tm2 = tm - tm1 + JST_TO_UTC  # JST -> UTC
 
     # -----------------------------------------------------------------------
     #  繰り返し計算によって朔の時刻を計算する
@@ -334,11 +344,11 @@ module Qreki
       # -------------------------------------------------------------------
       #  春分の近くで朔がある場合（0 ≦λsun≦ 20）で、
       #  月の黄経λmoon≧300 の場合には、
-      #  Δλ＝ 360 － Δλ と計算して補正する
+      #  Δλ＝ Δλ － 360 と計算して補正する
       # -------------------------------------------------------------------
       elsif rm_sun >= 0 && rm_sun <= 20 && rm_moon >= 300
         delta_rm = normalization_angle(delta_rm)
-        delta_rm = 360 - delta_rm
+        delta_rm -= 360
       # -------------------------------------------------------------------
       #  Δλの引き込み範囲（±40°）を逸脱した場合には、補正を行う
       # -------------------------------------------------------------------
@@ -385,7 +395,7 @@ module Qreki
     #  戻り値の作成
     #    時刻引数を合成し、戻り値（ユリウス日）とする
     # -----------------------------------------------------------------------
-    tm2 + tm1 - $tz
+    tm2 + tm1 - JST_TO_UTC
   end
 
   # =========================================================================
@@ -406,22 +416,22 @@ module Qreki
     # -----------------------------------------------------------------------
     #  摂動項の計算
     # -----------------------------------------------------------------------
-    th  = 0.0004 * Math.cos( $k * normalization_angle(  31557.0  * t + 161.0  ) )
-    th += 0.0004 * Math.cos( $k * normalization_angle(  29930.0  * t +  48.0  ) )
-    th += 0.0005 * Math.cos( $k * normalization_angle(   2281.0  * t + 221.0  ) )
-    th += 0.0005 * Math.cos( $k * normalization_angle(    155.0  * t + 118.0  ) )
-    th += 0.0006 * Math.cos( $k * normalization_angle(  33718.0  * t + 316.0  ) )
-    th += 0.0007 * Math.cos( $k * normalization_angle(   9038.0  * t +  64.0  ) )
-    th += 0.0007 * Math.cos( $k * normalization_angle(   3035.0  * t + 110.0  ) )
-    th += 0.0007 * Math.cos( $k * normalization_angle(  65929.0  * t +  45.0  ) )
-    th += 0.0013 * Math.cos( $k * normalization_angle(  22519.0  * t + 352.0  ) )
-    th += 0.0015 * Math.cos( $k * normalization_angle(  45038.0  * t + 254.0  ) )
-    th += 0.0018 * Math.cos( $k * normalization_angle( 445267.0  * t + 208.0  ) )
-    th += 0.0018 * Math.cos( $k * normalization_angle(     19.0  * t + 159.0  ) )
-    th += 0.0020 * Math.cos( $k * normalization_angle(  32964.0  * t + 158.0  ) )
-    th += 0.0200 * Math.cos( $k * normalization_angle(  71998.1  * t + 265.1  ) )
-    th -= 0.0048 * Math.cos( $k * normalization_angle(  35999.05 * t + 267.52 ) ) * t
-    th += 1.9147 * Math.cos( $k * normalization_angle(  35999.05 * t + 267.52 ) )
+    th  = 0.0004 * Math.cos( RAD_PER_DEGREE * normalization_angle(  31557.0  * t + 161.0  ) )
+    th += 0.0004 * Math.cos( RAD_PER_DEGREE * normalization_angle(  29930.0  * t +  48.0  ) )
+    th += 0.0005 * Math.cos( RAD_PER_DEGREE * normalization_angle(   2281.0  * t + 221.0  ) )
+    th += 0.0005 * Math.cos( RAD_PER_DEGREE * normalization_angle(    155.0  * t + 118.0  ) )
+    th += 0.0006 * Math.cos( RAD_PER_DEGREE * normalization_angle(  33718.0  * t + 316.0  ) )
+    th += 0.0007 * Math.cos( RAD_PER_DEGREE * normalization_angle(   9038.0  * t +  64.0  ) )
+    th += 0.0007 * Math.cos( RAD_PER_DEGREE * normalization_angle(   3035.0  * t + 110.0  ) )
+    th += 0.0007 * Math.cos( RAD_PER_DEGREE * normalization_angle(  65929.0  * t +  45.0  ) )
+    th += 0.0013 * Math.cos( RAD_PER_DEGREE * normalization_angle(  22519.0  * t + 352.0  ) )
+    th += 0.0015 * Math.cos( RAD_PER_DEGREE * normalization_angle(  45038.0  * t + 254.0  ) )
+    th += 0.0018 * Math.cos( RAD_PER_DEGREE * normalization_angle( 445267.0  * t + 208.0  ) )
+    th += 0.0018 * Math.cos( RAD_PER_DEGREE * normalization_angle(     19.0  * t + 159.0  ) )
+    th += 0.0020 * Math.cos( RAD_PER_DEGREE * normalization_angle(  32964.0  * t + 158.0  ) )
+    th += 0.0200 * Math.cos( RAD_PER_DEGREE * normalization_angle(  71998.1  * t + 265.1  ) )
+    th -= 0.0048 * Math.cos( RAD_PER_DEGREE * normalization_angle(  35999.05 * t + 267.52 ) ) * t
+    th += 1.9147 * Math.cos( RAD_PER_DEGREE * normalization_angle(  35999.05 * t + 267.52 ) )
 
     # -----------------------------------------------------------------------
     #  比例項の計算
@@ -440,67 +450,67 @@ module Qreki
     # -----------------------------------------------------------------------
     #  摂動項の計算
     # -----------------------------------------------------------------------
-    th =  0.0003 * Math.cos( $k * normalization_angle( 2322131.0  * t + 191.0  ) )
-    th += 0.0003 * Math.cos( $k * normalization_angle(    4067.0  * t +  70.0  ) )
-    th += 0.0003 * Math.cos( $k * normalization_angle(  549197.0  * t + 220.0  ) )
-    th += 0.0003 * Math.cos( $k * normalization_angle( 1808933.0  * t +  58.0  ) )
-    th += 0.0003 * Math.cos( $k * normalization_angle(  349472.0  * t + 337.0  ) )
-    th += 0.0003 * Math.cos( $k * normalization_angle(  381404.0  * t + 354.0  ) )
-    th += 0.0003 * Math.cos( $k * normalization_angle(  958465.0  * t + 340.0  ) )
-    th += 0.0004 * Math.cos( $k * normalization_angle(   12006.0  * t + 187.0  ) )
-    th += 0.0004 * Math.cos( $k * normalization_angle(   39871.0  * t + 223.0  ) )
-    th += 0.0005 * Math.cos( $k * normalization_angle(  509131.0  * t + 242.0  ) )
-    th += 0.0005 * Math.cos( $k * normalization_angle( 1745069.0  * t +  24.0  ) )
-    th += 0.0005 * Math.cos( $k * normalization_angle( 1908795.0  * t +  90.0  ) )
-    th += 0.0006 * Math.cos( $k * normalization_angle( 2258267.0  * t + 156.0  ) )
-    th += 0.0006 * Math.cos( $k * normalization_angle(  111869.0  * t +  38.0  ) )
-    th += 0.0007 * Math.cos( $k * normalization_angle(   27864.0  * t + 127.0  ) )
-    th += 0.0007 * Math.cos( $k * normalization_angle(  485333.0  * t + 186.0  ) )
-    th += 0.0007 * Math.cos( $k * normalization_angle(  405201.0  * t +  50.0  ) )
-    th += 0.0007 * Math.cos( $k * normalization_angle(  790672.0  * t + 114.0  ) )
-    th += 0.0008 * Math.cos( $k * normalization_angle( 1403732.0  * t +  98.0  ) )
-    th += 0.0009 * Math.cos( $k * normalization_angle(  858602.0  * t + 129.0  ) )
-    th += 0.0011 * Math.cos( $k * normalization_angle( 1920802.0  * t + 186.0  ) )
-    th += 0.0012 * Math.cos( $k * normalization_angle( 1267871.0  * t + 249.0  ) )
-    th += 0.0016 * Math.cos( $k * normalization_angle( 1856938.0  * t + 152.0  ) )
-    th += 0.0018 * Math.cos( $k * normalization_angle(  401329.0  * t + 274.0  ) )
-    th += 0.0021 * Math.cos( $k * normalization_angle(  341337.0  * t +  16.0  ) )
-    th += 0.0021 * Math.cos( $k * normalization_angle(   71998.0  * t +  85.0  ) )
-    th += 0.0021 * Math.cos( $k * normalization_angle(  990397.0  * t + 357.0  ) )
-    th += 0.0022 * Math.cos( $k * normalization_angle(  818536.0  * t + 151.0  ) )
-    th += 0.0023 * Math.cos( $k * normalization_angle(  922466.0  * t + 163.0  ) )
-    th += 0.0024 * Math.cos( $k * normalization_angle(   99863.0  * t + 122.0  ) )
-    th += 0.0026 * Math.cos( $k * normalization_angle( 1379739.0  * t +  17.0  ) )
-    th += 0.0027 * Math.cos( $k * normalization_angle(  918399.0  * t + 182.0  ) )
-    th += 0.0028 * Math.cos( $k * normalization_angle(    1934.0  * t + 145.0  ) )
-    th += 0.0037 * Math.cos( $k * normalization_angle(  541062.0  * t + 259.0  ) )
-    th += 0.0038 * Math.cos( $k * normalization_angle( 1781068.0  * t +  21.0  ) )
-    th += 0.0040 * Math.cos( $k * normalization_angle(     133.0  * t +  29.0  ) )
-    th += 0.0040 * Math.cos( $k * normalization_angle( 1844932.0  * t +  56.0  ) )
-    th += 0.0040 * Math.cos( $k * normalization_angle( 1331734.0  * t + 283.0  ) )
-    th += 0.0050 * Math.cos( $k * normalization_angle(  481266.0  * t + 205.0  ) )
-    th += 0.0052 * Math.cos( $k * normalization_angle(   31932.0  * t + 107.0  ) )
-    th += 0.0068 * Math.cos( $k * normalization_angle(  926533.0  * t + 323.0  ) )
-    th += 0.0079 * Math.cos( $k * normalization_angle(  449334.0  * t + 188.0  ) )
-    th += 0.0085 * Math.cos( $k * normalization_angle(  826671.0  * t + 111.0  ) )
-    th += 0.0100 * Math.cos( $k * normalization_angle( 1431597.0  * t + 315.0  ) )
-    th += 0.0107 * Math.cos( $k * normalization_angle( 1303870.0  * t + 246.0  ) )
-    th += 0.0110 * Math.cos( $k * normalization_angle(  489205.0  * t + 142.0  ) )
-    th += 0.0125 * Math.cos( $k * normalization_angle( 1443603.0  * t +  52.0  ) )
-    th += 0.0154 * Math.cos( $k * normalization_angle(   75870.0  * t +  41.0  ) )
-    th += 0.0304 * Math.cos( $k * normalization_angle(  513197.9  * t + 222.5  ) )
-    th += 0.0347 * Math.cos( $k * normalization_angle(  445267.1  * t +  27.9  ) )
-    th += 0.0409 * Math.cos( $k * normalization_angle(  441199.8  * t +  47.4  ) )
-    th += 0.0458 * Math.cos( $k * normalization_angle(  854535.2  * t + 148.2  ) )
-    th += 0.0533 * Math.cos( $k * normalization_angle( 1367733.1  * t + 280.7  ) )
-    th += 0.0571 * Math.cos( $k * normalization_angle(  377336.3  * t +  13.2  ) )
-    th += 0.0588 * Math.cos( $k * normalization_angle(   63863.5  * t + 124.2  ) )
-    th += 0.1144 * Math.cos( $k * normalization_angle(  966404.0  * t + 276.5  ) )
-    th += 0.1851 * Math.cos( $k * normalization_angle(   35999.05 * t +  87.53 ) )
-    th += 0.2136 * Math.cos( $k * normalization_angle(  954397.74 * t + 179.93 ) )
-    th += 0.6583 * Math.cos( $k * normalization_angle(  890534.22 * t + 145.7  ) )
-    th += 1.2740 * Math.cos( $k * normalization_angle(  413335.35 * t +  10.74 ) )
-    th += 6.2888 * Math.cos( $k * normalization_angle( 477198.868 * t +  44.963) )
+    th =  0.0003 * Math.cos( RAD_PER_DEGREE * normalization_angle( 2322131.0  * t + 191.0  ) )
+    th += 0.0003 * Math.cos( RAD_PER_DEGREE * normalization_angle(    4067.0  * t +  70.0  ) )
+    th += 0.0003 * Math.cos( RAD_PER_DEGREE * normalization_angle(  549197.0  * t + 220.0  ) )
+    th += 0.0003 * Math.cos( RAD_PER_DEGREE * normalization_angle( 1808933.0  * t +  58.0  ) )
+    th += 0.0003 * Math.cos( RAD_PER_DEGREE * normalization_angle(  349472.0  * t + 337.0  ) )
+    th += 0.0003 * Math.cos( RAD_PER_DEGREE * normalization_angle(  381404.0  * t + 354.0  ) )
+    th += 0.0003 * Math.cos( RAD_PER_DEGREE * normalization_angle(  958465.0  * t + 340.0  ) )
+    th += 0.0004 * Math.cos( RAD_PER_DEGREE * normalization_angle(   12006.0  * t + 187.0  ) )
+    th += 0.0004 * Math.cos( RAD_PER_DEGREE * normalization_angle(   39871.0  * t + 223.0  ) )
+    th += 0.0005 * Math.cos( RAD_PER_DEGREE * normalization_angle(  509131.0  * t + 242.0  ) )
+    th += 0.0005 * Math.cos( RAD_PER_DEGREE * normalization_angle( 1745069.0  * t +  24.0  ) )
+    th += 0.0005 * Math.cos( RAD_PER_DEGREE * normalization_angle( 1908795.0  * t +  90.0  ) )
+    th += 0.0006 * Math.cos( RAD_PER_DEGREE * normalization_angle( 2258267.0  * t + 156.0  ) )
+    th += 0.0006 * Math.cos( RAD_PER_DEGREE * normalization_angle(  111869.0  * t +  38.0  ) )
+    th += 0.0007 * Math.cos( RAD_PER_DEGREE * normalization_angle(   27864.0  * t + 127.0  ) )
+    th += 0.0007 * Math.cos( RAD_PER_DEGREE * normalization_angle(  485333.0  * t + 186.0  ) )
+    th += 0.0007 * Math.cos( RAD_PER_DEGREE * normalization_angle(  405201.0  * t +  50.0  ) )
+    th += 0.0007 * Math.cos( RAD_PER_DEGREE * normalization_angle(  790672.0  * t + 114.0  ) )
+    th += 0.0008 * Math.cos( RAD_PER_DEGREE * normalization_angle( 1403732.0  * t +  98.0  ) )
+    th += 0.0009 * Math.cos( RAD_PER_DEGREE * normalization_angle(  858602.0  * t + 129.0  ) )
+    th += 0.0011 * Math.cos( RAD_PER_DEGREE * normalization_angle( 1920802.0  * t + 186.0  ) )
+    th += 0.0012 * Math.cos( RAD_PER_DEGREE * normalization_angle( 1267871.0  * t + 249.0  ) )
+    th += 0.0016 * Math.cos( RAD_PER_DEGREE * normalization_angle( 1856938.0  * t + 152.0  ) )
+    th += 0.0018 * Math.cos( RAD_PER_DEGREE * normalization_angle(  401329.0  * t + 274.0  ) )
+    th += 0.0021 * Math.cos( RAD_PER_DEGREE * normalization_angle(  341337.0  * t +  16.0  ) )
+    th += 0.0021 * Math.cos( RAD_PER_DEGREE * normalization_angle(   71998.0  * t +  85.0  ) )
+    th += 0.0021 * Math.cos( RAD_PER_DEGREE * normalization_angle(  990397.0  * t + 357.0  ) )
+    th += 0.0022 * Math.cos( RAD_PER_DEGREE * normalization_angle(  818536.0  * t + 151.0  ) )
+    th += 0.0023 * Math.cos( RAD_PER_DEGREE * normalization_angle(  922466.0  * t + 163.0  ) )
+    th += 0.0024 * Math.cos( RAD_PER_DEGREE * normalization_angle(   99863.0  * t + 122.0  ) )
+    th += 0.0026 * Math.cos( RAD_PER_DEGREE * normalization_angle( 1379739.0  * t +  17.0  ) )
+    th += 0.0027 * Math.cos( RAD_PER_DEGREE * normalization_angle(  918399.0  * t + 182.0  ) )
+    th += 0.0028 * Math.cos( RAD_PER_DEGREE * normalization_angle(    1934.0  * t + 145.0  ) )
+    th += 0.0037 * Math.cos( RAD_PER_DEGREE * normalization_angle(  541062.0  * t + 259.0  ) )
+    th += 0.0038 * Math.cos( RAD_PER_DEGREE * normalization_angle( 1781068.0  * t +  21.0  ) )
+    th += 0.0040 * Math.cos( RAD_PER_DEGREE * normalization_angle(     133.0  * t +  29.0  ) )
+    th += 0.0040 * Math.cos( RAD_PER_DEGREE * normalization_angle( 1844932.0  * t +  56.0  ) )
+    th += 0.0040 * Math.cos( RAD_PER_DEGREE * normalization_angle( 1331734.0  * t + 283.0  ) )
+    th += 0.0050 * Math.cos( RAD_PER_DEGREE * normalization_angle(  481266.0  * t + 205.0  ) )
+    th += 0.0052 * Math.cos( RAD_PER_DEGREE * normalization_angle(   31932.0  * t + 107.0  ) )
+    th += 0.0068 * Math.cos( RAD_PER_DEGREE * normalization_angle(  926533.0  * t + 323.0  ) )
+    th += 0.0079 * Math.cos( RAD_PER_DEGREE * normalization_angle(  449334.0  * t + 188.0  ) )
+    th += 0.0085 * Math.cos( RAD_PER_DEGREE * normalization_angle(  826671.0  * t + 111.0  ) )
+    th += 0.0100 * Math.cos( RAD_PER_DEGREE * normalization_angle( 1431597.0  * t + 315.0  ) )
+    th += 0.0107 * Math.cos( RAD_PER_DEGREE * normalization_angle( 1303870.0  * t + 246.0  ) )
+    th += 0.0110 * Math.cos( RAD_PER_DEGREE * normalization_angle(  489205.0  * t + 142.0  ) )
+    th += 0.0125 * Math.cos( RAD_PER_DEGREE * normalization_angle( 1443603.0  * t +  52.0  ) )
+    th += 0.0154 * Math.cos( RAD_PER_DEGREE * normalization_angle(   75870.0  * t +  41.0  ) )
+    th += 0.0304 * Math.cos( RAD_PER_DEGREE * normalization_angle(  513197.9  * t + 222.5  ) )
+    th += 0.0347 * Math.cos( RAD_PER_DEGREE * normalization_angle(  445267.1  * t +  27.9  ) )
+    th += 0.0409 * Math.cos( RAD_PER_DEGREE * normalization_angle(  441199.8  * t +  47.4  ) )
+    th += 0.0458 * Math.cos( RAD_PER_DEGREE * normalization_angle(  854535.2  * t + 148.2  ) )
+    th += 0.0533 * Math.cos( RAD_PER_DEGREE * normalization_angle( 1367733.1  * t + 280.7  ) )
+    th += 0.0571 * Math.cos( RAD_PER_DEGREE * normalization_angle(  377336.3  * t +  13.2  ) )
+    th += 0.0588 * Math.cos( RAD_PER_DEGREE * normalization_angle(   63863.5  * t + 124.2  ) )
+    th += 0.1144 * Math.cos( RAD_PER_DEGREE * normalization_angle(  966404.0  * t + 276.5  ) )
+    th += 0.1851 * Math.cos( RAD_PER_DEGREE * normalization_angle(   35999.05 * t +  87.53 ) )
+    th += 0.2136 * Math.cos( RAD_PER_DEGREE * normalization_angle(  954397.74 * t + 179.93 ) )
+    th += 0.6583 * Math.cos( RAD_PER_DEGREE * normalization_angle(  890534.22 * t + 145.7  ) )
+    th += 1.2740 * Math.cos( RAD_PER_DEGREE * normalization_angle(  413335.35 * t +  10.74 ) )
+    th += 6.2888 * Math.cos( RAD_PER_DEGREE * normalization_angle( 477198.868 * t +  44.963) )
 
     #-----------------------------------------------------------------------
     # 比例項の計算
@@ -591,12 +601,14 @@ module Qreki
   # 戻り値 .... 六曜  (大安 赤口 先勝 友引 先負 仏滅)
   #=========================================================================
   def self.rokuyou(year, mon, day)
-    rokuyou = %w(大安 赤口 先勝 友引 先負 仏滅)
-
-    q_yaer, uruu, q_mon, q_day = calc_kyureki(year, mon, day)
-
-    rokuyou[ (q_mon + q_day) % 6 ]
+    _, _, month, day = calc_kyureki(year, mon, day)
+    rokuyou_for(month, day)
   end
+
+  def self.rokuyou_for(month, day)
+    ROKUYOU[(month + day) % 6].dup
+  end
+  private_class_method :rokuyou_for
 
   #=========================================================================
   # 今日が２４節気かどうか調べる
@@ -605,43 +617,10 @@ module Qreki
   # 戻り値 .... ２４節気の名称
   #=========================================================================
   def self.sekki(year, mon, day)
-    #-----------------------------------------------------------------------
-    # ２４節気の定義
-    #-----------------------------------------------------------------------
-    sekki24 = %w(春分 清明 穀雨 立夏 小満 芒種 夏至 小暑 大暑 立秋 処暑 白露
-                 秋分 寒露 霜降 立冬 小雪 大雪 冬至 小寒 大寒 立春 雨水 啓蟄)
-
-    tm = ymdt2jd(year, mon, day, 0, 0, 0)
-
-    #-----------------------------------------------------------------------
-    # 時刻引数を分解する
-    #-----------------------------------------------------------------------
-    tm1  = tm.to_i
-    tm2  = tm - tm1
-    tm2 -= 9.0 / 24.0
-    t = (tm2 + 0.5) / 36525.0 + (tm1 - 2451545.0) / 36525.0
-
-    #今日の太陽の黄経
-    rm_sun_today = longitude_sun(t)
-
-    tm += 1
-    tm1  = tm.to_i
-    tm2  = tm - tm1
-    tm2 -= 9.0 / 24.0
-    t = (tm2 + 0.5) / 36525.0 + (tm1 - 2451545.0) / 36525.0
-
-    # 明日の太陽の黄経
-    rm_sun_tommorow = longitude_sun(t)
-
-    #
-    rm_sun_today0    = 15.0 * (rm_sun_today    / 15.0).to_i
-    rm_sun_tommorow0 = 15.0 * (rm_sun_tommorow / 15.0).to_i
-
-    if rm_sun_today0 != rm_sun_tommorow0
-      return sekki24[rm_sun_tommorow0 / 15]
-    else
-      return ''
-    end
+    date = Date.new(year, mon, day)
+    today = solar_angle(date).div(15)
+    tomorrow = solar_angle(date + 1).div(15)
+    today == tomorrow ? "" : TERMS[tomorrow].dup
   end
 
   def self.shunbun(year)
@@ -664,3 +643,5 @@ module Qreki
     sreki
   end
 end
+
+require "qreki/calendar"

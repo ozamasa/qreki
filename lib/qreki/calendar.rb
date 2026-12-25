@@ -1,0 +1,154 @@
+# frozen_string_literal: true
+
+module Qreki
+  TERMS = %w[春分 清明 穀雨 立夏 小満 芒種 夏至 小暑 大暑 立秋 処暑 白露
+             秋分 寒露 霜降 立冬 小雪 大雪 冬至 小寒 大寒 立春 雨水 啓蟄].freeze
+  SEASONS = %w[
+    東風解凍 黄鶯睍睆 魚上氷 土脉潤起 霞始靆 草木萌動 蟄虫啓戸 桃始笑 菜虫化蝶
+    雀始巣 桜始開 雷乃発声 玄鳥至 鴻雁北 虹始見 葭始生 霜止出苗 牡丹華
+    蛙始鳴 蚯蚓出 竹笋生 蚕起食桑 紅花栄 麦秋至 螳螂生 腐草為蛍 梅子黄
+    乃東枯 菖蒲華 半夏生 温風至 蓮始開 鷹乃学習 桐始結花 土潤溽暑 大雨時行
+    涼風至 寒蝉鳴 蒙霧升 綿柎開 天地始粛 禾乃登 草露白 鶺鴒鳴 玄鳥去
+    雷乃収声 蟄虫坏戸 水始涸 鴻雁来 菊花開 蟋蟀在戸 霜始降 霎時施 楓蔦黄
+    山茶始開 地始凍 金盞香 虹蔵不見 朔風払葉 橘始黄 閉塞成冬 熊蟄穴 鱖魚群
+    乃東生 麋角解 雪下出麦 芹乃栄 水泉動 雉始雊 款冬華 水沢腹堅 雞始乳
+  ].freeze
+  MONTHS = %w[睦月 如月 弥生 卯月 皐月 水無月 文月 葉月 長月 神無月 霜月 師走].freeze
+  STEMS = "甲乙丙丁戊己庚辛壬癸"
+  BRANCHES = "子丑寅卯辰巳午未申酉戌亥"
+  SOLAR_EVENTS = { 27 => "春土用入り", 80 => "入梅", 100 => "半夏生",
+                   117 => "夏土用入り", 207 => "秋土用入り", 297 => "冬土用入り" }.freeze
+
+  class Qrk
+    def month_name
+      MONTHS.fetch(month - 1)
+    end
+  end
+
+  class << self
+    def to_date(year, month, day, uruu: false)
+      unless year.is_a?(Integer) && month.is_a?(Integer) && month.between?(1, 12) &&
+             day.is_a?(Integer) && day.between?(1, 30) && [true, false].include?(uruu)
+        raise ArgumentError, "invalid lunar date"
+      end
+
+      target = [year, month, uruu ? 1 : 0, day]
+      first = Date.new(year, 1, 1)
+      last = Date.new(year + 1, 3, 1)
+      jd = (first.jd..last.jd).bsearch { |n| (lunar_key(Date.jd(n)) <=> target) >= 0 }
+      return Date.jd(jd) if jd && lunar_key(Date.jd(jd)) == target
+
+      raise ArgumentError, "nonexistent lunar date"
+    end
+
+    def calendar(year, month = nil)
+      dates(year, month).to_h { |date| [date, calc_from_date(date)] }
+    end
+
+    def sekki_list(year)
+      dates(year).each_with_object({}) do |date, result|
+        name = sekki(date.year, date.month, date.day)
+        result[date] = name unless name.empty?
+      end
+    end
+
+    def kou(date)
+      SEASONS[((solar_angle(date + 1) - 315) % 360).div(5)]
+    end
+
+    def zassetsu(year)
+      terms = sekki_list(year).invert
+      spring = terms.fetch("立春")
+      events = { spring - 1 => "節分", spring + 87 => "八十八夜",
+                 spring + 209 => "二百十日", spring + 219 => "二百二十日" }
+      %w[春 秋].each do |season|
+        equinox = terms.fetch("#{season}分")
+        events[equinox - 3] = "#{season}彼岸入り"
+        events[equinox + 3] = "#{season}彼岸明け"
+      end
+      dates(year).each do |date|
+        start = solar_angle(date)
+        span = (solar_angle(date + 1) - start) % 360
+        SOLAR_EVENTS.each do |angle, name|
+          events[date] = name if (angle - start) % 360 < span
+        end
+      end
+      events.sort.to_h
+    end
+
+    def eto(date)
+      # Solar year starts at 315 degrees, months at each subsequent 30 degrees.
+      index = ((solar_angle(date + 1) - 315) % 360).div(30)
+      year = date.year
+      year -= 1 if date.month <= 2 && index >= 10
+      { year: cycle(year - 4), month: cycle((year - 4) * 12 + 2 + index),
+        day: cycle(date.jd - Date.new(2000, 1, 7).jd) }
+    end
+
+    # Elapsed days since conjunction at noon JST.
+    def moon_age(date)
+      noon = midnight(date) + 0.5
+      # Find the most recent 360-to-0 crossing, then refine within that day.
+      upper = noon
+      31.times do
+        break if elongation(upper - 1) > elongation(upper)
+
+        upper -= 1
+      end
+      lower = upper - 1
+      20.times do
+        mid = (lower + upper) / 2
+        if elongation(mid) > 180
+          lower = mid
+        else
+          upper = mid
+        end
+      end
+      noon - upper
+    end
+
+    def moon_phases(year, month = nil)
+      dates(year, month).each_with_object({}) do |date, result|
+        start = midnight(date)
+        before = elongation(start).div(180)
+        after = elongation(start + 1).div(180)
+        result[date] = after.zero? ? "新月" : "満月" if before != after
+      end
+    end
+
+    private
+
+    def lunar_key(date)
+      year, leap, month, day = calc_kyureki(date.year, date.month, date.day)
+      [year, month, leap ? 1 : 0, day]
+    end
+
+    def dates(year, month = nil)
+      raise ArgumentError, "invalid month" unless month.nil? || (1..12).include?(month)
+
+      first = Date.new(year, month || 1, 1)
+      first...(first >> (month ? 1 : 12))
+    end
+
+    def cycle(n)
+      STEMS[n % 10] + BRANCHES[n % 12]
+    end
+
+    def midnight(date)
+      ymdt2jd(date.year, date.month, date.day, 0, 0, 0)
+    end
+
+    def centuries(tm)
+      (tm - 2451545.0 + 0.5 + JST_TO_UTC) / 36525.0
+    end
+
+    def solar_angle(date)
+      longitude_sun(centuries(midnight(date))) % 360
+    end
+
+    def elongation(tm)
+      t = centuries(tm)
+      (longitude_moon(t) - longitude_sun(t)) % 360
+    end
+  end
+end

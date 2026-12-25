@@ -1,0 +1,33 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "qreki"
+
+usage = "Usage: qreki [YYYY-MM-DD] | qreki --lunar YYYY-MM-DD [--leap]"
+if %w[-h --help].include?(ARGV.first)
+  puts usage
+  exit
+end
+
+begin
+  reverse = ARGV.first == "--lunar"
+  ARGV.shift if reverse
+  input = ARGV.shift
+  leap = reverse && ARGV.first == "--leap"
+  ARGV.shift if leap
+  raise ArgumentError unless ARGV.empty? && (!input || input.match?(/\A\d{4}-\d{2}-\d{2}\z/))
+
+  if reverse
+    raise ArgumentError unless input
+
+    puts Qreki.to_date(*input.split("-").map(&:to_i), uruu: leap)
+  else
+    date = input ? Date.iso8601(input) : Time.now.getlocal("+09:00").to_date
+    q = Qreki.calc_from_date(date)
+    lunar = "#{q.year}年#{'閏' if q.uruu}#{q.month}月#{q.day}日"
+    puts [date, "旧暦", lunar, q.rokuyou, q.sekki, Qreki.kou(date)].reject { |v| v == "" }.join(" ")
+  end
+rescue ArgumentError
+  warn "日付または引数が正しくありません。", usage
+  exit 1
+end
