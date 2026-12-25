@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:; worker-src blob:">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzNCIgaGVpZ2h0PSIzNCIgdmlld0JveD0iMCAwIDM2IDM2Ij48Y2lyY2xlIGN4PSIxOCIgY3k9IjE4IiByPSIxNyIgZmlsbD0iIzE2Mzk0NyIvPjxwYXRoIGQ9Ik0yMyA1QTEzIDEzIDAgMSAwIDMxIDIyQTE0IDE0IDAgMCAxIDIzIDUiIGZpbGw9IiNmNmNmODMiLz48cGF0aCBkPSJNMjMgOWwxIDQgNCAxLTQgMS0xIDQtMS00LTQtMSA0LTF6IiBmaWxsPSIjZmZmIi8+PC9zdmc+">
+<title>旧暦ってなんなの？ ｜ 月とこよみ</title>
+<meta name="description" content="十五夜と満月はどうして別の日になるの？ 旧暦のひと月を動かしながら、月の満ち欠けと季節の関係をたどります。">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f6f0;color:#172e39;font:16px/1.95 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;--serif:"Hiragino Mincho ProN","Yu Mincho",serif}header,main,footer{width:min(90%,780px);margin:auto}header,.brand,.line,.steps{display:flex;align-items:center;justify-content:space-between}header{height:82px;border-bottom:1px solid #d4dbd3;font-size:14px}.brand,h1,h2{font-family:var(--serif);font-weight:600}.brand{gap:9px;font-size:22px;color:#172e39}.brand small{font:italic 17px Georgia;color:#617774}a{color:#11645d;text-underline-offset:4px}header a{text-decoration:none}a:hover{text-decoration:underline}h1{font-size:clamp(29px,5vw,46px);line-height:1.35;letter-spacing:.045em;margin:42px 0 18px}h2{font-size:clamp(22px,4vw,28px);line-height:1.6;margin:42px 0 12px}p{margin:0 0 1em}.lead{font-size:18px}strong{color:#125850}.sky{margin:26px 0 12px;padding:26px 32px;background:radial-gradient(ellipse at 80% 33%,#405e74,transparent 42%),linear-gradient(125deg,#102739,#193e53);color:#fffdf4;border-radius:18px}.line{min-height:160px}.line h3{font:600 clamp(23px,4vw,36px)/1.6 var(--serif);margin:4px 0}.line svg{width:32%;max-width:195px}.line span{color:#ffe0a3}.line small{font-size:15px;color:#c6d7df}.sky input{width:100%;accent-color:#ffd689;cursor:pointer;margin:10px 0;display:block}.steps{flex-wrap:wrap;gap:5px}.steps button{font:inherit;font-size:14px;border-radius:20px;border:1px solid #ffffff60;color:white;background:transparent;padding:4px 13px;cursor:pointer}.steps button:hover,.steps [aria-pressed=true]{background:#f7d898;color:#102739}.sky a{color:#ffe0a3;display:inline-block;margin-top:18px}.hint,footer{font-size:14px;color:#53666a}.hint{line-height:1.75}table{border-collapse:collapse;width:100%;font-size:15px;margin:20px 0}th,td{padding:11px 12px;text-align:left;border-bottom:1px solid #d8dfd9}th{background:#e8eee7}aside{padding:20px 24px;border:1px solid #e1dfd4;border-radius:14px;background:#fffefa;margin:18px 0}aside b{display:block;font-size:14px}aside i{display:block;background:#28756c;height:14px;border-radius:3px;margin:6px 0 15px}aside i:first-of-type{background:#ca9444;width:97.02%}aside p{margin:0}footer{margin:42px auto;padding:20px 0;border-top:1px solid #d8dfd9}footer a{display:inline-block;margin-right:14px}.go{display:inline-block;color:white;background:#16655f;text-decoration:none;padding:8px 20px;border-radius:9px}
+@media(max-width:580px){header{height:64px;font-size:13px}.brand{font-size:18px}.brand small{display:none}h1{margin-top:27px}.lead{font-size:16px}.sky{padding:14px}.line{min-height:123px}.line small,.line span{font-size:13px}.steps button{font-size:12px;padding:4px 8px}.sky a{font-size:14px}th,td{font-size:13px;padding:9px 6px}aside{padding:14px}.line h3{font-size:21px}h2{margin-top:32px}}
+</style>
+<header><a class="brand" href="index.html"><svg width="34" height="34" viewBox="0 0 36 36"><circle cx="18" cy="18" r="17" fill="#163947"/><path d="M23 5A13 13 0 1 0 31 22A14 14 0 0 1 23 5" fill="#f6cf83"/><path d="M23 9l1 4 4 1-4 1-1 4-1-4-4-1 4-1z" fill="#fff"/></svg>月とこよみ <small>qreki</small></a><a href="index.html">暦に戻る →</a></header>
+<main>
+<h1>旧暦ってなんなの？</h1>
+<p class="lead">2026年の十五夜は9月25日。ところが、満月は2日後の9月27日です。お月見の日なのに、どうして満月とずれるのでしょう。</p>
+<p>手がかりは「十五夜」という名前の中にあります。何を、どこから数えて15日目なのでしょうか。</p>
+<h2>新月の日を、1日とする</h2>
+<p>旧暦では、月と太陽が地球から見て同じ方向に並ぶ新月（朔・さく）を含む日が、その月の1日です。次の新月の日から、また1日が始まります。</p>
+<p>2026年9月11日は旧暦8月1日。この日を1日目として数えると、9月25日が旧暦8月15日、つまり中秋の名月です。</p>
+<div class="sky">
+<div class="line"><div aria-live="polite"><small id="solar"></small><h3 id="lunar"></h3><span id="phase"></span></div>
+<svg viewBox="0 0 180 180" aria-label="月の満ち欠けの模式図" role="img"><defs><linearGradient id="sun" x2=".3" y2="1"><stop stop-color="#fff8d6"/><stop offset="1" stop-color="#f4c477"/></linearGradient></defs>
+<g fill="#fff4c9"><circle cx="12" cy="41" r="1.5"/><circle cx="150" cy="11" r="1"/><circle cx="165" cy="123" r="1.7"/><circle cx="40" cy="164" r="1"/><path d="M151 35l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></g>
+<circle cx="90" cy="90" r="62" fill="#183448" stroke="#e6d8b2" stroke-opacity=".48"/><path id="lit" fill="url(#sun)"/></svg></div>
+<input type="range" id="day" min="1" max="30" value="15" aria-label="旧暦8月の日付">
+<div class="steps"><button data-d="1">1日・新月</button><button data-d="8">8日</button><button data-d="15">15日・十五夜</button><button data-d="17">17日・満月</button><button data-d="23">23日</button><button data-d="30">30日</button></div>
+<a id="open" href="index.html?date=2026-09-25">この日を「月とこよみ」で見る →</a>
+</div>
+<p class="hint">つまみを動かすと、旧暦8月のひと月をたどれます。月の絵は qreki 0.1.0 が計算した日本時間の正午の月齢をもとにした目安です。</p>
+<p>月が満ちる速さは毎回少し違います。しかも、新月が起きるのは朝とは限りません。この年の旧暦8月は、9月11日の昼12時27分に新月を迎え、満月になったのは9月27日の午前1時49分でした。<strong>十五夜は暦で数えた日、満月は月がまん丸になる瞬間</strong>。この二つは同じ日になることも、ずれることもあります。</p>
+<h2>そもそも、なぜ「ひと月」なのか</h2>
+<p>時計もカレンダーも手元にないとしたら、時間がどれくらい過ぎたか、何を見て知るでしょう。</p>
+<table><thead><tr><th>空や季節の変化</th><th>一巡する時間</th><th>暦の単位</th></tr></thead><tbody>
+<tr><td>昼と夜が繰り返す</td><td>約24時間</td><td>1日</td></tr>
+<tr><td>新月から次の新月へ</td><td>約29.53日</td><td>1か月</td></tr>
+<tr><td>春分から次の春分へ</td><td>約365.24日</td><td>1年</td></tr></tbody></table>
+<p>旧暦の3日頃には、夕方の西の空に細い三日月が見えます。7〜8日頃には半月、15日頃には丸い月。日付を聞けば月の形が想像でき、月を見ればその月の何日頃か見当がつきます。</p>
+<p>ところが、月を数えていくと、一つ困ったことが起きます。</p>
+<h2>月を12回数えても、季節が一巡しない</h2>
+<aside><b>月の満ち欠けを12回　約29.53日 × 12 ＝ 約354.36日</b><i></i><b>季節が一巡するまで　約365.24日</b><i></i><p>差は約10.88日。3年で、ほぼひと月分です。</p></aside>
+<p>毎年12か月で区切り続けると、たとえば毎年同じ月日に種をまいても、年を追うごとに季節がずれていきます。そこで、月の満ち欠けを数えながら、太陽の動きにも目を向けます。</p>
+<p>太陽が空を通る道を24等分して、季節の目印にしたのが<strong>二十四節気</strong>です。春分、夏至、秋分、冬至もその仲間です。たとえば冬至を含む月を旧暦11月とすることで、月の名前と季節を結びつけます。</p>
+<p>ずれが大きくなると、同じ月の名前をもう一度使い、1年を13か月にします。追加する月が<strong>閏月（うるうづき）</strong>です。約19年に7回の割合で入ります。月の満ち欠けと太陽の動きの両方を使うので、こうした暦を「太陰太陽暦」といいます。</p>
+<h2>11月が2回ある年</h2>
+<p>「月とこよみ」で2033年の旧暦11月1日を探すと、新暦の11月22日です。その30日後、12月22日は、もう一度11月の初日を迎えます。</p>
+<table><thead><tr><th>新暦</th><th>旧暦</th></tr></thead><tbody>
+<tr><td><a href="index.html?date=2033-11-22">2033年11月22日</a></td><td>11月1日</td></tr>
+<tr><td><a href="index.html?date=2033-12-22">2033年12月22日</a></td><td>閏11月1日</td></tr>
+<tr><td><a href="index.html?date=2034-01-20">2034年1月20日</a></td><td>12月1日</td></tr></tbody></table>
+<p>実は2033年には、秋分を8月、冬至を11月に入れるという従来の決め方を同時に満たせません。これが「旧暦2033年問題」です。このサイトでは日本カレンダー暦文化振興協会が推奨する閏11月案を使っています。</p>
+<h2>今の暦と何が違う？</h2>
+<table><thead><tr><th></th><th>新暦（太陽暦）</th><th>旧暦（太陰太陽暦）</th></tr></thead><tbody>
+<tr><th>1か月</th><td>28〜31日</td><td>29日か30日</td></tr>
+<tr><th>1年</th><td>12か月</td><td>12か月か13か月</td></tr>
+<tr><th>ずれの調整</th><td>2月に1日足す</td><td>1か月足す</td></tr>
+<tr><th>毎月の1日</th><td>月の形はさまざま</td><td>新月の日</td></tr></tbody></table>
+<p>日本では1873年（明治6年）に太陽暦に切り替わりました。それまで使われていたのが天保暦です。現在、天保暦の手順で旧暦を公式に発表する機関はなく、一般に現代の天文学で求めた新月や二十四節気をもとに旧暦を組み立てています。</p>
+<h2>暦があると、明日の空を想像できる</h2>
+<p>「来月の初めに夜道を歩く」と聞いて、月明かりを期待できるでしょうか。今の暦なら、まず月の満ち欠けを調べたくなります。旧暦なら、月初めの夜は新月に近く、月明かりはあまり頼れないと見当がつきます。</p>
+<p>自然を観察し、繰り返しを見つけ、それを日付という形で人と共有する。そう考えると、暦は、まだ来ていない日のことを考え、暮らしの予定を立てるための情報システムともいえそうです。</p>
+<p>さて、今夜の月はどんな形でしょう。今日が旧暦の何日かを見て、夜空を想像してみてください。</p>
+<a class="go" href="index.html">今日の暦を見る →</a>
+</main>
+<footer>参考資料　国立天文台 暦計算室<br>
+<a href="https://eco.mtk.nao.ac.jp/koyomi/yoko/2026/rekiyou263.html">令和8年 暦要項・朔弦望</a>
+<a href="https://eco.mtk.nao.ac.jp/koyomi/topics/html/topics1990.html">閏年と旧暦について</a>
+<a href="https://eco.mtk.nao.ac.jp/koyomi/wiki/C2C0B1A2C2C0CDDBCEF1.html">太陰太陽暦</a>
+<a href="https://eco.mtk.nao.ac.jp/koyomi/wiki/C2C0B1A2C2C0CDDBCEF12F2033C7AFCCE4C2EA.html">旧暦2033年問題</a></footer>
+<script>
+const ages=[29.39,0.98,1.98,2.98,3.98,4.98,5.98,6.98,7.98,8.98,9.98,10.98,11.98,12.98,13.98,14.98,15.98,16.98,17.98,18.98,19.98,20.98,21.98,22.98,23.98,24.98,25.98,26.98,27.98,28.98];
+const el=id=>document.getElementById(id);
+function draw(n){
+ const date=new Date(Date.UTC(2026,8,10+n)),s=date.toISOString().slice(0,10);
+ el('solar').textContent='2026年'+(date.getUTCMonth()+1)+'月'+date.getUTCDate()+'日';
+ el('lunar').textContent='旧暦 8月'+n+'日';
+ el('phase').textContent=({1:'新月',15:'十五夜',17:'満月'})[n]||('正午の月齢 '+ages[n-1].toFixed(1));
+ el('open').href='index.html?date='+s;
+ const a=ages[n-1]*2*Math.PI/29.53059,c=Math.cos(a);
+ el('lit').setAttribute('transform','translate(90 90) scale('+(Math.sin(a)>=0?1:-1)+' 1)');
+ el('lit').setAttribute('d','M0 -62 A62 62 0 0 1 0 62 A'+Math.abs(62*c)+' 62 0 0 '+(c>0?0:1)+' 0 -62Z');
+ document.querySelectorAll('[data-d]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===n))
+}
+el('day').oninput=e=>draw(+e.target.value);
+document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{el('day').value=b.dataset.d;draw(+b.dataset.d)});
+draw(15);
+</script></html>

@@ -18,8 +18,10 @@ header,nav,.row,.tools,.chips,.brand,.legend{display:flex;align-items:center;gap
 #lab textarea{border:0;color:#ffe3ad;resize:vertical;height:210px}#lab pre{max-height:280px;overflow:auto}#lab #run{background:#ffde9f;color:#112e3e;border:0}
 #lab #reset{background:transparent;color:#fff}#lab .row{flex-wrap:wrap}#lab h2{font-size:22px}#lab .muted{margin-top:8px}
 @media(max-width:810px){#lab .workspace{grid-template-columns:1fr}#lab textarea{height:195px}#lab .tools{gap:6px}#lab button{font-size:13px;padding:6px 9px}}
+.about{color:#16655f;font-weight:600}
+@media(max-width:760px){header{height:auto;flex-wrap:wrap;gap:5px;padding:12px 0}nav{width:100%;justify-content:space-between;gap:4px;font-size:12px}}
 </style>
-<header><div class="brand"><svg width="34" height="34" viewBox="0 0 36 36"><circle cx="18" cy="18" r="17" fill="#163947"/><path d="M23 5A13 13 0 1 0 31 22A14 14 0 0 1 23 5" fill="#f6cf83"/><path d="M23 9l1 4 4 1-4 1-1 4-1-4-4-1 4-1z" fill="#fff"/></svg>月とこよみ <small>qreki</small></div><nav><a href="#month">月の暦</a><a href="#find">旧暦から探す</a><a href="#lab" id="navcode">Rubyで試す</a></nav></header>
+<header><div class="brand"><svg width="34" height="34" viewBox="0 0 36 36"><circle cx="18" cy="18" r="17" fill="#163947"/><path d="M23 5A13 13 0 1 0 31 22A14 14 0 0 1 23 5" fill="#f6cf83"/><path d="M23 9l1 4 4 1-4 1-1 4-1-4-4-1 4-1z" fill="#fff"/></svg>月とこよみ <small>qreki</small></div><nav><a href="#month">月の暦</a><a href="#find">旧暦から探す</a><a href="#lab" id="navcode">Rubyで試す</a><a class="about" href="about.html">旧暦ってなんなの？</a></nav></header>
 <main>
 <section class="hero" id="top">
 <svg class="art" id="art" aria-hidden="true" preserveAspectRatio="none"></svg>
@@ -1412,7 +1414,8 @@ for(const [y,[rows,sp,au]] of Object.entries(data)){
  if(q[2]===1)add(7,lm(q)+'月・'+q[3]);
  })
 }
-let selected=within(today)?today:'2026-09-25';
+const requested=new URLSearchParams(location.search).get('date');
+let selected=within(requested)&&byDate.has(requested)?requested:within(today)?today:'2026-09-25';
 function landscape(){
  const svg=$('art'),w=svg.clientWidth,h=svg.clientHeight,small=innerWidth<=640;
  const x=w*(small?.817:.795),y=h*(small?.31:.383),r=Math.min(w*(small?.096:.072),h*(small?.13:.235));
