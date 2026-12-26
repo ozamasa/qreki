@@ -109,14 +109,14 @@ module Qreki
   end
 
   # @private
-  def self.record_for(tm, array, algorithm: :precise)
+  def self.record_for(tm, array, algorithm: :precise, term: nil)
     qreki = Qrk.new
     qreki.year    = array[0]
     qreki.uruu    = array[1]
     qreki.month   = array[2]
     qreki.day     = array[3]
     qreki.rokuyou = rokuyou_for(qreki.month, qreki.day)
-    qreki.sekki   = sekki(tm.year, tm.month, tm.day, algorithm: algorithm)
+    qreki.sekki   = term || sekki(tm.year, tm.month, tm.day, algorithm: algorithm)
     qreki
   end
   private_class_method :record_for
@@ -168,12 +168,15 @@ module Qreki
       calc_saku((solstice.floor + 1).to_f.prev_float, algorithm: algorithm).floor
     end
 
-    # Sample more often than once per lunation. Both events use JST dates.
+    # At midnight 30 days after the start, a small positive elongation
+    # means the next conjunction already occurred on day 29 (zero-based).
+    # An exact midnight conjunction belongs to the new day.
     starts = [first]
-    (first + 20).step(limit, 20) do |probe|
-      start = calc_saku(probe, algorithm: algorithm).floor
-      starts << start if start > starts.last && start < limit
+    while starts.last + 30 < limit
+      angle = elongation(starts.last + 30.0, algorithm)
+      starts << starts.last + (angle > 0 && angle < 180 ? 29 : 30)
     end
+    raise RangeError, "invalid month boundary" unless (29..30).cover?(limit - starts.last)
     raise RangeError, "invalid solstice interval" unless [12, 13].include?(starts.size)
 
     if starts.size == 13
@@ -240,17 +243,7 @@ module Qreki
     #  繰り返し計算によって直前の二分二至の時刻を計算する
     #  （誤差が±1.0 sec以内になったら打ち切る。）
     # -----------------------------------------------------------------------
-    delta_t1 ||= 0.0
-    delta_t2 ||= 1.0
-
-    while (delta_t1 + delta_t2).abs > (1.0 / 86400.0)
-      # -------------------------------------------------------------------
-      #  λsun(t) を計算
-      #    t = (tm + .5 - 2451545) / 36525;
-      # -------------------------------------------------------------------
-      t = (tm2 + 0.5) / 36525.0 + (tm1 - 2451545.0) / 36525.0
-      rm_sun = Astronomy.solar(t, algorithm)
-
+    loop do
       # -------------------------------------------------------------------
       #  黄経差 Δλ＝λsun －λsun0
       # -------------------------------------------------------------------
@@ -282,6 +275,10 @@ module Qreki
         tm1 -= 1.0
         tm2 += 1.0
       end
+      break if (delta_t1 + delta_t2).abs <= 1.0 / 86400.0
+
+      t = (tm2 + 0.5) / 36525.0 + (tm1 - 2451545.0) / 36525.0
+      rm_sun = Astronomy.solar(t, algorithm)
     end
 
     # -----------------------------------------------------------------------

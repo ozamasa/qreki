@@ -26,3 +26,5 @@ measure("moon age x100") { 100.times { |i| Qreki.moon_age(Date.new(2026, 1, 1) +
 measure("reverse x336") do
   (1..12).each { |month| (1..28).each { |day| Qreki.to_date(2026, month, day) } }
 end
+measure("sekki_list") { Qreki.sekki_list(2026) }
+measure("calendar month") { Qreki.calendar(2026,1) }

@@ -60,14 +60,16 @@ module Qreki
     #   Qreki.calendar(2026, 2).fetch(Date.new(2026, 2, 17)).day
     def calendar(year, month = nil)
       parts = nil
-      dates(year, month).to_h do |date|
+      range = dates(year, month)
+      terms = terms_between(range)
+      range.to_h do |date|
         # Day 30 may already belong to the following month.
         if parts && parts[3] < 29
           parts[3] += 1
         else
           parts = calc_kyureki(date.year, date.month, date.day)
         end
-        [date, record_for(date, parts)]
+        [date, record_for(date, parts, term: terms.fetch(date) { +"" })]
       end
     end
 
@@ -77,10 +79,7 @@ module Qreki
     # @example
     #   Qreki.sekki_list(2026).key("立春")
     def sekki_list(year)
-      dates(year).each_with_object({}) do |date, result|
-        name = sekki(date.year, date.month, date.day)
-        result[date] = name unless name.empty?
-      end
+      terms_between(dates(year))
     end
 
     # 指定日にあたる七十二候の名前を返します。
@@ -219,6 +218,50 @@ module Qreki
 
     def centuries(tm)
       (tm - 2451545.0 + 0.5 + JST_TO_UTC) / 36525.0
+    end
+
+    # Solar longitude advances less than one 15-degree sector in 14 days.
+    # Keep daily checks across Ruby Date's Julian/Gregorian reform.
+    def terms_between(range)
+      entries = {}
+      start = range.begin
+      step = start.year <= 1582 ? 1 : 14
+      angle = solar_angle(start)
+      while start < range.end
+        finish = [start + step, range.end].min
+        next_angle = solar_angle(finish)
+        sector = next_angle.div(15)
+        if angle.div(15) != sector
+          date = term_date(start, finish, angle, next_angle)
+          entries[date] = TERMS[sector].dup
+        end
+        start, angle = finish, next_angle
+      end
+      entries
+    end
+
+    # Interpolation only chooses a candidate. Verify both midnights with
+    # the full series and bisect the remaining interval if necessary.
+    def term_date(low, high, angle, next_angle)
+      return low if high - low == 1
+
+      sector = angle.div(15)
+      fraction = (15 - angle % 15) / ((next_angle - angle) % 360)
+      guess = low + ((high - low).to_i * fraction).floor.clamp(0, (high - low).to_i - 1)
+      if solar_angle(guess).div(15) == sector
+        return guess if solar_angle(guess + 1).div(15) != sector
+
+        low = guess + 1
+      else
+        return guess - 1 if solar_angle(guess - 1).div(15) == sector
+
+        high = guess - 1
+      end
+      while high - low > 1
+        mid = low + (high - low).to_i.div(2)
+        solar_angle(mid).div(15) == sector ? low = mid : high = mid
+      end
+      low
     end
 
     def solar_angle(date, algorithm = :precise)
