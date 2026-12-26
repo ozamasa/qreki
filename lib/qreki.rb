@@ -645,3 +645,4 @@ module Qreki
 end
 
 require "qreki/calendar"
+require "qreki/lunar"

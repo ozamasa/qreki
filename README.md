@@ -92,6 +92,65 @@ sekki_list、zassetsu、moon_phases は該当日の名称を返します。
 calendar と moon_phases は月を省略すると通年分を返します。
 雑節には節分、彼岸入り・明け、土用入り、八十八夜、入梅、半夏生、二百十日、二百二十日を含みます。
 
+## 旧暦の年と月
+
+`calendar` は新暦の期間を指定します。旧暦の元日から大晦日までを扱う場合は
+`lunar_year` を使います。境界日の `first_date` と `last_date` は新暦の Date で、両端を含みます。
+
+```ruby
+year = Qreki.lunar_year(2033)
+year.months.size  # => 13（閏月を含む LunarMonth の配列）
+year.days         # 旧暦年の日数
+year.leap?        # => true
+year.leap_month   # => 11（平年は nil）
+year.last_date    # => 2034-02-18
+
+month = Qreki.lunar_month(2033, 11, uruu: true)
+month.first_date  # => 2033-12-22
+month.last_date   # => 2034-01-19
+month.days        # => 29
+month.small?      # => true（小の月は29日、大の月は30日）
+month.large?      # => false
+month.leap?       # => true
+month.saku        # この月の朔の推算時刻（Time、+09:00）
+month.next_saku   # 翌月の朔の推算時刻
+month.chuki       # => {}（新暦の Date をキー、中気の名前を値とする Hash）
+month.rule        # => :leap_november_2033
+```
+
+中気は日本時間の日付で月に割り当てるため、同じ月に2つ入ることもあります。
+2033年の通常の11月には小雪と冬至が入り、8月と閏11月には中気がありません。
+中気の有無だけでは閏月を判定できません。`rule` は2033年の8月から閏11月までを
+`:leap_november_2033`、それ以外の閏月を `:no_chuki`、通常月を `:regular` として区別します。
+
+## 旧暦の日付と演算
+
+```ruby
+date = Qreki::LunarDate.new(2033, 11, 30)
+date.next_day.to_s       # => "2033年閏11月1日"
+date.next_month.to_s     # => "2033年閏11月29日"
+date.beginning_of_month  # 旧暦11月1日
+date.end_of_month        # 旧暦11月30日
+leap = Qreki::LunarDate.parse("2033年閏11月1日")
+leap.to_date             # => 2033-12-22
+leap - date              # => 1
+date + 1 == leap         # => true
+leap.uruu?               # => true
+leap.month_name          # => "霜月"
+leap.strftime("%Y年%L%m月%d日") # => "2033年閏11月01日"
+Qreki.valid_date?(2033, 11, 30, uruu: true) # => false
+```
+
+`LunarDate.today` は日本時間の今日、`LunarDate.from_date(date)` は新暦の日付から生成します。
+`year`、`month`、`day` は旧暦の整数です。比較・ソート、整数日数の加減算、
+`next_day` / `prev_day`、`next_month` / `prev_month`、`next_year` / `prev_year` に対応します。
+月の移動では閏月も1か月と数え、年の移動で同じ閏月がなければ同じ番号の通常月を使います。
+移動先に30日がない場合は29日になります。
+
+`parse` は「年・月・日」の日本語表記（閏、月日のゼロ埋めは任意）を受け付けます。
+不正な表記や存在しない日付では ArgumentError が発生します。
+`strftime` は旧暦専用で、%Y（年）、%L（閏または空文字）、%m（月）、%d（日）、%%（%）に対応します。
+
 ## 計算の基準
 
 - 日本標準時での近似計算です。深夜に起きる天文現象では日付がずれることがあります。
