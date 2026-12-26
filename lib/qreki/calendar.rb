@@ -156,7 +156,7 @@ module Qreki
           upper = mid
         end
       end
-      noon - corrected_saku(upper)
+      noon - upper
     end
 
     # 新暦の年または月に含まれる新月と満月の日を返します。

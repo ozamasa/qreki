@@ -217,13 +217,10 @@ module Qreki
       end
     end
 
-    # 2033年の特例は :leap_november_2033、それ以外の閏月は :no_chuki、通常月は :regular です。
-    # @return [Symbol] 2033年の特例は :leap_november_2033、それ以外の閏月は :no_chuki、通常月は :regular です。
+    # @return [Symbol] 閏月は :no_chuki、通常月は :regular です。
     # @example
     #   Qreki.lunar_month(2033, 11, uruu: true).rule
     def rule
-      return :leap_november_2033 if year == 2033 && (8..11).cover?(month)
-
       leap? ? :no_chuki : :regular
     end
 

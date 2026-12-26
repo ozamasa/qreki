@@ -119,13 +119,13 @@ month.leap?       # => true
 month.saku        # この月の朔の推算時刻（Time、+09:00）
 month.next_saku   # 翌月の朔の推算時刻
 month.chuki       # => {}（新暦の Date をキー、中気の名前を値とする Hash）
-month.rule        # => :leap_november_2033
+month.rule        # => :no_chuki
 ```
 
 中気は日本時間の日付で月に割り当てるため、同じ月に2つ入ることもあります。
 2033年の通常の11月には小雪と冬至が入り、8月と閏11月には中気がありません。
-中気の有無だけでは閏月を判定できません。`rule` は2033年の8月から閏11月までを
-`:leap_november_2033`、それ以外の閏月を `:no_chuki`、通常月を `:regular` として区別します。
+中気の有無だけでは閏月を判定できません。`rule` は通常月に `:regular`、閏月に `:no_chuki` を返します。
+0.3.0 の `:leap_november_2033` は廃止しました。
 
 ## 旧暦の日付と演算
 
@@ -193,15 +193,14 @@ d.end_of_year.yday  # => 384
 
 1900〜2099年付近の計算では、[NASAのΔT近似式](https://eclipse.gsfc.nasa.gov/SEhelp/deltatpoly2004.html)を使って力学時に換算し、太陽の光行差と章動の主要項を考慮します。範囲外の時刻には従来の近似式を使います。朔の時刻、月齢、節気や雑節の日付などが旧版と変わる場合があります。将来のΔTは予測値です。
 
-`Qreki.calc`、`calc_from_date`、`calc_kyureki`、`sekki`、`calc_saku`、`calc_chu` は呼び出しごとに `algorithm: :precise`（既定）と `algorithm: :original` を選べます。`:original` は0.2.1の計算方式で、2017年・2033年の補正も含みます。原典のAWKをそのまま実行する機能ではありません。
+`Qreki.calc`、`calc_from_date`、`calc_kyureki`、`sekki`、`calc_saku`、`calc_chu` は呼び出しごとに `algorithm: :precise`（既定）と `algorithm: :original` を選べます。`:original` は従来の天文近似式を使います。どちらの方式も同じ置閏規則を使い、特定の日付の補正は行いません。
 
 ## 計算の基準
 
 - 日本標準時での近似計算です。深夜に起きる天文現象では日付がずれることがあります。
   旧暦の歴史的な復元や祝日の判定を目的とするものではありません。
-- [旧暦2033年問題](https://eco.mtk.nao.ac.jp/koyomi/wiki/C2C0B1A2C2C0CDDBCEF12F2033C7AFCCE4C2EA.html)
-  には日本カレンダー暦文化振興協会が推奨する閏11月案を採用し、
-  2033年8月25日から12月21日までの月番号を補正します。
+- 冬至を含む月を11月とし、次の冬至を含む月の直前までが13か月なら、最初に中気を含まない月を閏月にします。
+  12か月なら閏月は設けません。[旧暦2033年問題](https://www.nao.ac.jp/news/blog/2023/20230829-koyomi.html)では、この規則から閏11月になります。
 - 年干支は立春、月干支は節入りの当日に切り替えます。日干支は2000年1月7日を甲子とします。
   七十二候は立春から太陽黄経5度ごとに区切り、切り替わる日から新しい候を返します。
 - 月齢は直前の朔から正午までの日数です。夕方や夜の新月当日は、正午の月齢が約29日になることがあります。
@@ -218,9 +217,9 @@ qreki --lunar 2033-11-01 --leap    # 2033-12-22
 
 ## 外部資料との照合
 
-2017年2月の朔は、旧版の近似計算では27日0時0分35秒となり、日付が変わります。
-この朔に限り[国立天文台の暦要項](https://eco.mtk.nao.ac.jp/koyomi/yoko/2017/rekiyou173.html)の
-26日23時58分（日本時間、分単位）を採用します。0.2.0 と比べて、2月26日〜3月27日の旧暦日付が変わります。
+2017年2月の朔は、既定の計算で26日23時58分ごろです。0.3.0 で固定していた
+[国立天文台の暦要項](https://eco.mtk.nao.ac.jp/koyomi/yoko/2017/rekiyou173.html)の分単位の値を外したため、朔の時刻と月齢が変わります。
+`:original` では朔が27日午前0時を過ぎ、0.3.0 と比べて2月26日〜3月27日の旧暦日付も変わります。
 
 - 通常のテストでは、国立天文台「暦要項」の[朔弦望](https://eco.mtk.nao.ac.jp/koyomi/yoko/2026/rekiyou263.html)から抽出した2010〜2027年の朔・望の日付を照合します。同期間の[二十四節気](https://eco.mtk.nao.ac.jp/koyomi/yoko/2026/rekiyou262.html)も検証します。朔223件と節気432件の時刻は、従来方式と比較して平均絶対誤差が半分未満になることを検査します。
 - CI の reference ジョブでは、1960年1月28日〜2050年1月22日の32,868日について、旧暦の年・月・日と閏月の区別を [when_exe 0.5.0](https://rubygems.org/gems/when_exe/versions/0.5.0) の Japanese と [.NET JapaneseLunisolarCalendar](https://learn.microsoft.com/dotnet/api/system.globalization.japaneselunisolarcalendar) の両方と比較します。これらは利用時の依存関係には含めません。

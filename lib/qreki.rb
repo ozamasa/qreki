@@ -86,7 +86,7 @@ module Qreki
   # @param year [Integer] 新暦年
   # @param month [Integer] 月（1〜12）
   # @param day [Integer] 日
-  # @param algorithm [Symbol] :precise は時刻と黄経を補正、:original は0.2.1互換。
+  # @param algorithm [Symbol] :precise は時刻と黄経を補正、:original は従来の天文近似式を使用。
   # @return [Qreki::Qrk] 新暦の年月日を旧暦に変換します。六曜や節気も取得できます。
   # @raise [ArgumentError] 未対応の計算方式を指定した場合。
   # @raise [Date::Error] 新暦に存在しない日付の場合。
@@ -98,7 +98,7 @@ module Qreki
 
   # 新暦の Date から旧暦と暦注を求めます。
   # @param tm [Date] 新暦の日付
-  # @param algorithm [Symbol] :precise は時刻と黄経を補正、:original は0.2.1互換。
+  # @param algorithm [Symbol] :precise は時刻と黄経を補正、:original は従来の天文近似式を使用。
   # @return [Qreki::Qrk] 新暦の Date から旧暦と暦注を求めます。
   # @raise [ArgumentError] 未対応の計算方式を指定した場合。
   # @example
@@ -139,7 +139,7 @@ module Qreki
   # @param year [Integer] 新暦年
   # @param mon [Integer] 新暦月（1〜12）
   # @param day [Integer] 日
-  # @param algorithm [Symbol] :precise は時刻と黄経を補正、:original は0.2.1互換。
+  # @param algorithm [Symbol] :precise は時刻と黄経を補正、:original は従来の天文近似式を使用。
   # @return [Array] 新暦から旧暦の年、閏月フラグ、月、日の順に返します。
   # @raise [ArgumentError] 未対応の計算方式を指定した場合。
   # @example
@@ -147,143 +147,53 @@ module Qreki
   def self.calc_kyureki(year, mon, day, algorithm: :precise)
     check_algorithm(algorithm)
 
-    chu     = Array.new(5, [])
-    m       = Array.new(5).map{Array.new(3,0)}
-    saku    = Array.new
-    kyureki = Array.new
-
-    tm = ymdt2jd(year, mon, day, 0, 0, 0)
-
-    # -----------------------------------------------------------------------
-    #  計算対象の直前にあたる二分二至の時刻を求める
-    # -----------------------------------------------------------------------
-    chu[0], solar_longitude = chu_with_longitude(tm, 90, algorithm: algorithm)
-
-    # -----------------------------------------------------------------------
-    #  上で求めた二分二至の時の太陽黄経をもとに朔日行列の先頭に月名をセット
-    # -----------------------------------------------------------------------
-    m[0][0] = ( solar_longitude / 30.0 ).to_i + 2
-
-    # -----------------------------------------------------------------------
-    #  中気の時刻を計算（３回計算する）
-    #  chu[i]:中気の時刻
-    # -----------------------------------------------------------------------
-    (1..3).each do |i|
-      chu[i] = calc_chu(chu[i - 1] + 32, 30, algorithm: algorithm)
-    end
-    # -----------------------------------------------------------------------
-    #  計算対象の直前にあたる二分二至の直前の朔の時刻を求める
-    # -----------------------------------------------------------------------
-    saku[0] = calc_saku(chu[0], algorithm: algorithm)
-
-    # -----------------------------------------------------------------------
-    #  朔の時刻を求める
-    # -----------------------------------------------------------------------
-    (1..4).each do |i|
-      saku[i] = calc_saku(saku[i - 1] + 30, algorithm: algorithm)
-      # 前と同じ時刻を計算した場合（両者の差が26日以内）には、初期値を
-      # +33日にして再実行させる。
-      if (saku[i - 1].to_i - saku[i].to_i).abs <= 26
-        saku[i] = calc_saku(saku[i - 1] + 35, algorithm: algorithm)
-      end
-    end
-
-    # -----------------------------------------------------------------------
-    #  saku[1]が二分二至の時刻以前になってしまった場合には、朔をさかのぼり過ぎ
-    #  たと考えて、朔の時刻を繰り下げて修正する。
-    #  その際、計算もれ（saku[4]）になっている部分を補うため、朔の時刻を計算
-    #  する。（近日点通過の近辺で朔があると起こる事があるようだ...？）
-    # -----------------------------------------------------------------------
-    if saku[1].to_i <= chu[0].to_i
-      (0..4).each do |i|
-        saku[i] = saku[i + 1]
-      end
-      saku[4] = calc_saku(saku[3] + 35, algorithm: algorithm)
-
-    # -----------------------------------------------------------------------
-    #  saku[0]が二分二至の時刻以後になってしまった場合には、朔をさかのぼり足
-    #  りないと見て、朔の時刻を繰り上げて修正する。
-    #  その際、計算もれ（saku[0]）になっている部分を補うため、朔の時刻を計算
-    #  する。（春分点の近辺で朔があると起こる事があるようだ...？）
-    # -----------------------------------------------------------------------
-    elsif saku[0].to_i > chu[0].to_i
-      [4,3,2,1].each do |i|
-        saku[i] = saku[i - 1]
-      end
-      saku[0] = calc_saku(saku[0] - 27, algorithm: algorithm)
-    end
-
-    # -----------------------------------------------------------------------
-    #  閏月検索Ｆｌａｇセット
-    #  （節月で４ヶ月の間に朔が５回あると、閏月がある可能性がある。）
-    #  lap=false:平月  lap=true:閏月
-    # -----------------------------------------------------------------------
-    lap = (saku[4].to_i <= chu[3].to_i)
-
-    # -----------------------------------------------------------------------
-    #  朔日行列の作成
-    #  m[i][0] ... 月名（1:正月 2:２月 3:３月 ....）
-    #  m[i][1] .... 閏フラグ（false:平月 true:閏月）
-    #  m[i][2] ...... 朔日のjd
-    # -----------------------------------------------------------------------
-    m[0][1] = false
-    m[0][2] = saku[0].to_i
-    (1..4).each do |i|
-      if lap && i > 1
-        if (chu[i - 1] <= saku[i - 1].to_i) || (chu[i - 1] >= saku[i].to_i)
-          m[i-1][0] = m[i-2][0]
-          m[i-1][1] = true
-          m[i-1][2] = saku[i - 1].to_i
-          lap = false
-        end
-      end
-      m[i][0] = m[i-1][0] + 1
-      m[i][0] -= 12 if m[i][0] > 12
-      m[i][2] = saku[i].to_i
-      m[i][1] = false
-    end
-
-    # -----------------------------------------------------------------------
-    #  朔日行列から旧暦を求める。
-    # -----------------------------------------------------------------------
-    state = 0
-    i_tmp = 0
-    (1..4).each do |i|
-      i_tmp = i
-      if tm.to_i < m[i][2].to_i
-        state = 1
-        break
-      elsif tm.to_i == m[i][2].to_i
-        state = 2
-        break
-      end
-    end
-    i_tmp -= 1 if state == 1
-    i = i_tmp
-
-    kyureki[1] = m[i][1]
-    kyureki[2] = m[i][0]
-    kyureki[3] = tm.to_i - m[i][2].to_i + 1
-
-    # -----------------------------------------------------------------------
-    #  旧暦年の計算
-    #  （旧暦月が10以上でかつ新暦月より大きい場合には、
-    #    まだ年を越していないはず...）
-    # -----------------------------------------------------------------------
-    a = jd2ymdt(tm)
-    kyureki[0] = a[0]
-    if kyureki[2] > 9 && kyureki[2] > a[1]
-      kyureki[0] -= 1
-    end
-
-    # Follow the leap-November convention. The quarterly calculation
-    # otherwise inserts a second leap month (leap July) before winter.
-    if year == 2033 && (825...1222).cover?(mon * 100 + day)
-      kyureki[1] = false
-      kyureki[2] += 1
-    end
-    kyureki
+    jd = ymdt2jd(year, mon, day, 0, 0, 0).floor
+    # Month 11 starts on the day of the conjunction, even before the solstice.
+    winter = mon < 11 ? year - 1 : year
+    months = solstice_months(winter, algorithm)
+    months = solstice_months(winter - 1, algorithm) if jd < months.first.first
+    start, lunar_year, leap, month = months.reverse_each.find { |row| row.first <= jd }
+    [lunar_year, leap, month, jd - start + 1]
   end
+
+  # Cache immutable month starts, separately for each astronomical model.
+  def self.solstice_months(year, algorithm)
+    cache = Thread.current[:qreki_solstice_months] ||= {}
+    key = [year, algorithm]
+    return cache[key] if cache.key?(key)
+
+    first, limit = [year, year + 1].map do |y|
+      december = ymdt2jd(y, 12, 31, 0, 0, 0)
+      solstice = calc_chu(december, 90, algorithm: algorithm)
+      calc_saku((solstice.floor + 1).to_f.prev_float, algorithm: algorithm).floor
+    end
+
+    # Sample more often than once per lunation. Both events use JST dates.
+    starts = [first]
+    (first + 20).step(limit, 20) do |probe|
+      start = calc_saku(probe, algorithm: algorithm).floor
+      starts << start if start > starts.last && start < limit
+    end
+    raise RangeError, "invalid solstice interval" unless [12, 13].include?(starts.size)
+
+    if starts.size == 13
+      # Only the first month without a principal term repeats its predecessor.
+      leap_index = (1...starts.size).find do |i|
+        finish = starts.fetch(i + 1, limit)
+        calc_chu(finish.to_f.prev_float, 30, algorithm: algorithm).floor < starts[i]
+      end
+      raise RangeError, "no intercalary month found" unless leap_index
+    end
+
+    months = starts.each_with_index.map do |start, i|
+      offset = i - (leap_index && i >= leap_index ? 1 : 0)
+      lunar_year = offset < 2 ? year : year + 1
+      [start, lunar_year, i == leap_index, (10 + offset) % 12 + 1].freeze
+    end
+    cache.shift if cache.size >= 16
+    cache[key] = months.freeze
+  end
+  private_class_method :solstice_months
 
   # =========================================================================
   #  直前の二分二至／中気の時刻を求める
@@ -301,7 +211,7 @@ module Qreki
   # 指定時刻の直前に太陽黄経が指定の刻みを通過した時刻を求めます。
   # @param tm [Numeric] 日本時間のユリウス日（このライブラリでは午前0時が整数）
   # @param longitude [Numeric] 太陽黄経の刻み（度）。節気は15、中気は30、二分二至は90。
-  # @param algorithm [Symbol] :precise は時刻と黄経を補正、:original は0.2.1互換。
+  # @param algorithm [Symbol] :precise は時刻と黄経を補正、:original は従来の天文近似式を使用。
   # @return [Float] 指定時刻の直前に太陽黄経が指定の刻みを通過した時刻を求めます。
   # @raise [ArgumentError] 未対応の計算方式を指定した場合。
   # @example
@@ -396,14 +306,13 @@ module Qreki
 
   # 指定時刻の直前の朔を推算し、日本時間のユリウス日で返します。
   # @param tm [Numeric] 日本時間のユリウス日（このライブラリでは午前0時が整数）
-  # @param algorithm [Symbol] :precise は時刻と黄経を補正、:original は0.2.1互換。
+  # @param algorithm [Symbol] :precise は時刻と黄経を補正、:original は従来の天文近似式を使用。
   # @return [Float] 指定時刻の直前の朔を推算し、日本時間のユリウス日で返します。
   # @raise [ArgumentError] 未対応の計算方式を指定した場合。
   # @example
   #   Qreki.calc_saku(Qreki.ymdt2jd(2026, 2, 18, 0, 0, 0))
   def self.calc_saku(tm, algorithm: :precise)
     check_algorithm(algorithm)
-    return FEB_2017_SAKU if tm >= FEB_2017_SAKU && tm < FEB_2017_MIDNIGHT + 1
 
     # -----------------------------------------------------------------------
     #  ループカウンタのセット
@@ -499,19 +408,8 @@ module Qreki
     #  戻り値の作成
     #    時刻引数を合成し、戻り値（ユリウス日）とする
     # -----------------------------------------------------------------------
-    corrected_saku(tm2 + tm1 - JST_TO_UTC)
+    tm2 + tm1 - JST_TO_UTC
   end
-
-  # The approximation crosses midnight (00:00:35 JST). Use NAOJ's published
-  # minute for this conjunction only, including the independent moon-age solver.
-  # https://eco.mtk.nao.ac.jp/koyomi/yoko/2017/rekiyou173.html
-  # @private
-  def self.corrected_saku(instant)
-    return instant unless (instant - FEB_2017_SAKU).abs < 0.01
-
-    FEB_2017_SAKU
-  end
-  private_class_method :corrected_saku
 
   # =========================================================================
   #  角度の正規化を行う。すなわち引数の範囲を ０≦θ＜３６０ にする。
@@ -781,7 +679,7 @@ module Qreki
   # @param year [Integer] 新暦年
   # @param mon [Integer] 新暦月（1〜12）
   # @param day [Integer] 日
-  # @param algorithm [Symbol] :precise は時刻と黄経を補正、:original は0.2.1互換。
+  # @param algorithm [Symbol] :precise は時刻と黄経を補正、:original は従来の天文近似式を使用。
   # @return [String] その日に始まる二十四節気の名前を返します。該当しない日は空文字です。
   # @raise [ArgumentError] 未対応の計算方式を指定した場合。
   # @raise [Date::Error] 新暦に存在しない日付の場合。
@@ -832,10 +730,6 @@ module Qreki
     raise ArgumentError, "algorithm must be :precise or :original"
   end
   private_class_method :check_algorithm
-
-  FEB_2017_MIDNIGHT = ymdt2jd(2017, 2, 27, 0, 0, 0)
-  FEB_2017_SAKU = ymdt2jd(2017, 2, 26, 23, 58, 0)
-  private_constant :FEB_2017_MIDNIGHT, :FEB_2017_SAKU
 end
 
 require "qreki/calendar"

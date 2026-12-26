@@ -10,11 +10,13 @@ RSpec.describe "NAOJ 暦要項 朔弦望 (JST)" do
     expect(Qreki.to_date(2017, 2, 30)).to eq(Date.new(2017, 3, 27))
     expect(Qreki.to_date(2017, 3, 1)).to eq(Date.new(2017, 3, 28))
     expect(Qreki.valid_date?(2017, 1, 30)).to be(false)
-    instant = Time.new(2017, 2, 26, 23, 58, 0, "+09:00")
+    published = Time.new(2017, 2, 26, 23, 58, 0, "+09:00")
+    instant = Qreki.lunar_month(2017, 2).saku
+    expect(instant).to be_within(75).of(published)
     expect(Qreki.lunar_month(2017, 1).next_saku).to eq(instant)
-    expect(Qreki.lunar_month(2017, 2).saku).to eq(instant)
     expect(Qreki.moon_age(first)).to be > 29
-    expect(Qreki.moon_age(first + 1)).to be_within(1.0 / 86_400).of(0.5 + 2.0 / 1440)
+    noon = Time.new(2017, 2, 27, 12, 0, 0, "+09:00")
+    expect(Qreki.moon_age(first + 1) * 86_400).to be_within(1).of(noon - instant)
   end
 
   rows = File.readlines(File.join(__dir__, "reference/naoj.txt")).map(&:split)

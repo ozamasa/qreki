@@ -55,7 +55,7 @@ RSpec.describe Qreki::LunarDate do
 end
 
 RSpec.describe Qreki::LunarMonth do
-  it "reports the two principal terms and distinguishes the exceptional assignment" do
+  it "reports the two principal terms and uses the same rule for all leap months" do
     regular = Qreki.lunar_month(2033, 11)
     leap = Qreki.lunar_month(2033, 11, uruu: true)
     expect(regular).to be_large
@@ -63,7 +63,8 @@ RSpec.describe Qreki::LunarMonth do
     expect(regular.next_saku).to eq(leap.saku)
     expect(leap).to be_small
     expect(leap.chuki).to be_empty
-    expect(leap.rule).to eq(:leap_november_2033)
+    expect(leap.rule).to eq(:no_chuki)
+    expect(regular.rule).to eq(:regular)
     expect(leap.last_date).to eq(Date.new(2034, 1, 19))
     expect(Qreki.lunar_month(2033, 8)).not_to be_leap
     expect(Qreki.lunar_month(2025, 6, uruu: true).rule).to eq(:no_chuki)
