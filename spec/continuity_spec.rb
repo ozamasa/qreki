@@ -2,13 +2,17 @@ require "spec_helper"
 
 RSpec.describe "Lunar calendar continuity" do
   # Run the full scan once per CI matrix. Keep local runs short by default.
-  years = ENV["QREKI_FULL_SCAN"] == "1" ? (1990..2040) : [1998, 2025, 2033, 2034]
+  years = ENV["QREKI_FULL_SCAN"] == "1" ? (1960..2049) : [1998, 2025, 2033, 2034]
   years.each do |year|
     it "preserves month order and round trips every date in #{year}" do
       first = Date.new(year, 1, 1)
       previous = Qreki.calc_from_date(first - 1)
+      calendar = Qreki.calendar(year)
       first.upto(Date.new(year, 12, 31)) do |date|
         q = Qreki.calc_from_date(date)
+        batch = calendar.fetch(date)
+        expect([batch.year, batch.month, batch.uruu, batch.day, batch.rokuyou, batch.sekki])
+          .to eq([q.year, q.month, q.uruu, q.day, q.rokuyou, q.sekki]), date.to_s
         expect(q.day).to be_between(1, 30), date.to_s
         expected = [previous.year, previous.month, previous.uruu, previous.day + 1]
         if q.day == 1

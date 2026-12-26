@@ -153,6 +153,46 @@ Qreki.valid_date?(2033, 11, 30, uruu: true) # => false
 不正な表記や存在しない日付では ArgumentError が発生します。
 `strftime` は旧暦専用で、%Y（年）、%L（閏または空文字）、%m（月）、%d（日）、%%（%）に対応します。
 
+## 旧暦の繰り返しと日付演算（0.3.0）
+
+たとえば、旧暦8月15日を毎年の予定にする場合は、旧暦年を指定して新暦の Date を取得します。
+
+```ruby
+Qreki.occurrences(8, 15, years: 2026..2027) # => [2026-09-25, 2027-09-15]
+Qreki.next_occurrence(8, 15, after: Date.new(2026, 9, 25)) # => 2027-09-15
+Qreki.monthly(2033, day: 1).size # => 13
+Qreki.monthly(2033, day: 30, missing_day: :last_day) # 各月の最終日
+```
+
+- `years:` は旧暦年の範囲または配列です。`next_occurrence` は `after:`（既定は日本時間の今日）より後を探します。指定日の旧暦年から `within:` 年間（既定100年）に見つからなければ nil を返します。
+- 年ごとの検索では通常月を探します。`uruu: true` で閏月を指定し、その閏月がない年は `leap_month: :skip`（既定）で除外、`:regular` で通常月を使います。毎月の検索では閏月を含めます。`include_leap: false` で除外できます。
+- 30日がない月は `missing_day: :skip`（既定）で除外、`:last_day` で29日に合わせます。
+
+```ruby
+birthday = Qreki::LunarDate.new(2033, 11, 1, uruu: true)
+birthday.anniversary(2034).to_s # => "2034年11月1日"
+birthday.anniversary(2034, leap_month: :skip) # => nil
+
+year = Qreki.lunar_year(2033)
+year.select(&:large?).size # => 7
+year.find(&:leap?).map(&:to_date) # 閏月の全日を新暦で取得
+d = Qreki::LunarDate.new(2033, 1, 1)
+(d >> 12).to_s      # => "2033年12月1日"
+d.next_year.to_s    # => "2034年1月1日"
+d.end_of_year.yday  # => 384
+```
+
+`anniversary` は日付演算と同じく、既定で通常月・月末に合わせた LunarDate を返します。除外した場合は nil です。
+`next_day(n)`、`next_month(n)`、`next_year(n)` と対応する `prev_*` に整数を指定できます。
+`>>` と `<<` は月単位です。複数月の移動では最後にだけ月末を調整します。
+`beginning_of_year`、`end_of_year`、`yday`（元日は1）、`days_in_month`、`days_in_year` も利用できます。
+
+## 天文計算の変更（0.3.0）
+
+1900〜2099年付近の計算では、[NASAのΔT近似式](https://eclipse.gsfc.nasa.gov/SEhelp/deltatpoly2004.html)を使って力学時に換算し、太陽の光行差と章動の主要項を考慮します。範囲外の時刻には従来の近似式を使います。朔の時刻、月齢、節気や雑節の日付などが旧版と変わる場合があります。将来のΔTは予測値です。
+
+`Qreki.calc`、`calc_from_date`、`calc_kyureki`、`sekki`、`calc_saku`、`calc_chu` は呼び出しごとに `algorithm: :precise`（既定）と `algorithm: :original` を選べます。`:original` は0.2.1の計算方式で、2017年・2033年の補正も含みます。原典のAWKをそのまま実行する機能ではありません。
+
 ## 計算の基準
 
 - 日本標準時での近似計算です。深夜に起きる天文現象では日付がずれることがあります。
@@ -176,12 +216,14 @@ qreki --lunar 2033-11-01 --leap    # 2033-12-22
 
 ## 外部資料との照合
 
-2017年2月の朔は、近似計算では27日0時0分35秒となり、日付が変わります。
+2017年2月の朔は、旧版の近似計算では27日0時0分35秒となり、日付が変わります。
 この朔に限り[国立天文台の暦要項](https://eco.mtk.nao.ac.jp/koyomi/yoko/2017/rekiyou173.html)の
 26日23時58分（日本時間、分単位）を採用します。0.2.0 と比べて、2月26日〜3月27日の旧暦日付が変わります。
 
-- 通常のテストでは、国立天文台「暦要項」の[朔弦望](https://eco.mtk.nao.ac.jp/koyomi/yoko/2026/rekiyou263.html)から抽出した2010〜2027年の朔・望の日付を照合します。朔の推算時刻は公表値との差が5分以内かも検査します。
-- CI の reference ジョブでは、1990〜2040年の全日について、旧暦の年・月・日と閏月の区別を [when_exe 0.5.0](https://rubygems.org/gems/when_exe/versions/0.5.0) の Japanese と [.NET JapaneseLunisolarCalendar](https://learn.microsoft.com/dotnet/api/system.globalization.japaneselunisolarcalendar) の両方と比較します。これらは利用時の依存関係には含めません。
+- 通常のテストでは、国立天文台「暦要項」の[朔弦望](https://eco.mtk.nao.ac.jp/koyomi/yoko/2026/rekiyou263.html)から抽出した2010〜2027年の朔・望の日付を照合します。同期間の[二十四節気](https://eco.mtk.nao.ac.jp/koyomi/yoko/2026/rekiyou262.html)も検証します。朔223件と節気432件の時刻は、従来方式と比較して平均絶対誤差が半分未満になることを検査します。
+- CI の reference ジョブでは、1960年1月28日〜2050年1月22日の32,868日について、旧暦の年・月・日と閏月の区別を [when_exe 0.5.0](https://rubygems.org/gems/when_exe/versions/0.5.0) の Japanese と [.NET JapaneseLunisolarCalendar](https://learn.microsoft.com/dotnet/api/system.globalization.japaneselunisolarcalendar) の両方と比較します。これらは利用時の依存関係には含めません。
+
+- 参考として1900〜2099年の73,049日を when_exe 0.5.0 と比較すると、1947年、2051年、2074年に計118日の差があります。どちらの方式が正しいかは未確定です。比較範囲全体の精度を保証するものではありません。
 
 ## Development
 
@@ -190,6 +232,10 @@ qreki --lunar 2033-11-01 --leap    # 2033-12-22
 
 国立天文台の照合データを更新する場合は、`ruby spec/reference/naoj.rb > /tmp/naoj.txt` で再取得し、
 `spec/reference/naoj.txt` との差分を確認してから置き換えます。CI は保存済みの値で検査します。
+
+二十四節気は `ruby spec/reference/naoj.rb terms` で再取得できます。
+`ruby -Ilib benchmark/calendar.rb` で一括計算と逆変換の時間を測定できます。
+`gem install when_exe -v 0.5.0` の後、`ruby -Ilib spec/reference/survey.rb 1900 2099` で差分一覧を出力できます。
 
 ## Contributing
 

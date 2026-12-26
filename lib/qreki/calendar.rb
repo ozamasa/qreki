@@ -32,17 +32,23 @@ module Qreki
         raise ArgumentError, "invalid lunar date"
       end
 
-      target = [year, month, uruu ? 1 : 0, day]
-      first = Date.new(year, 1, 1)
-      last = Date.new(year + 1, 3, 1)
-      jd = (first.jd..last.jd).bsearch { |n| (lunar_key(Date.jd(n)) <=> target) >= 0 }
-      return Date.jd(jd) if jd && lunar_key(Date.jd(jd)) == target
+      first, length = month_bounds(year, month, uruu)
+      raise ArgumentError, "nonexistent lunar date" if day > length
 
-      raise ArgumentError, "nonexistent lunar date"
+      first + (day - 1)
     end
 
     def calendar(year, month = nil)
-      dates(year, month).to_h { |date| [date, calc_from_date(date)] }
+      parts = nil
+      dates(year, month).to_h do |date|
+        # Day 30 may already belong to the following month.
+        if parts && parts[3] < 29
+          parts[3] += 1
+        else
+          parts = calc_kyureki(date.year, date.month, date.day)
+        end
+        [date, record_for(date, parts)]
+      end
     end
 
     def sekki_list(year)
@@ -126,9 +132,37 @@ module Qreki
 
     private
 
-    def lunar_key(date)
-      year, leap, month, day = calc_kyureki(date.year, date.month, date.day)
-      [year, month, leap ? 1 : 0, day]
+    # Keep only immutable boundaries. Never share the mutable public Qrk records.
+    def month_bounds(year, month, leap)
+      cache = Thread.current[:qreki_month_bounds] ||= {}
+      key = [year, month, leap]
+      return cache[key] if cache.key?(key)
+
+      # Estimate the middle of the target month, then step across actual
+      # month boundaries. The extra month may fall anywhere in the year.
+      target = [year, month, leap ? 1 : 0]
+      date = Date.new(year, 2, 15) + ((month - 1) * 29.53).round
+      previous_direction = nil
+      5.times do
+        y, l, m, day = calc_kyureki(date.year, date.month, date.day)
+        first = date - (day - 1)
+        direction = [y, m, l ? 1 : 0] <=> target
+        # Crossing the target without finding it means the leap month is absent.
+        break if previous_direction && direction == -previous_direction
+
+        previous_direction = direction
+        case direction
+        when 0
+          length = calc_from_date(first + 29).day == 1 ? 29 : 30
+          cache.shift if cache.size >= 64
+          return cache[key] = [first.freeze, length].freeze
+        when -1
+          date = first + 30
+        when 1
+          date = first - 1
+        end
+      end
+      raise ArgumentError, "nonexistent lunar date"
     end
 
     def dates(year, month = nil)
@@ -150,13 +184,14 @@ module Qreki
       (tm - 2451545.0 + 0.5 + JST_TO_UTC) / 36525.0
     end
 
-    def solar_angle(date)
-      longitude_sun(centuries(midnight(date))) % 360
+    def solar_angle(date, algorithm = :precise)
+      Astronomy.solar(centuries(midnight(date)), algorithm) % 360
     end
 
     def elongation(tm)
       t = centuries(tm)
-      (longitude_moon(t) - longitude_sun(t)) % 360
+      sun, moon = Astronomy.angles(t, :precise)
+      (moon - sun) % 360
     end
   end
 end

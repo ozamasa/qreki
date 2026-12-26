@@ -17,6 +17,13 @@ module Qreki
   end
 
   class LunarYear
+    include Enumerable
+    def each(&block)
+      return enum_for(:each) { months.size } unless block
+
+      months.each(&block)
+      self
+    end
     attr_reader :year, :months, :first_date, :last_date
 
     def initialize(year)
@@ -43,6 +50,14 @@ module Qreki
   end
 
   class LunarMonth
+    include Enumerable
+
+    def each
+      return enum_for(:each) { days } unless block_given?
+
+      1.upto(days) { |day| yield LunarDate.new(year, month, day, uruu: leap?) }
+      self
+    end
     attr_reader :year, :month, :first_date, :last_date, :days
 
     def initialize(year, month, uruu: false)
@@ -146,36 +161,54 @@ module Qreki
       self + (-other)
     end
 
-    def next_day = self + 1
+    def next_day(n = 1) = self + count(n)
     alias succ next_day
-    def prev_day = self - 1
+    def prev_day(n = 1) = self - count(n)
     def beginning_of_month = self - (day - 1)
     def end_of_month = self.class.from_date(lunar_month.last_date)
 
-    def next_month
-      shift_to(Qreki.calc_from_date(lunar_month.last_date + 1))
-    end
+    def beginning_of_year = self.class.new(year, 1, 1)
+    def end_of_year = self.class.new(year + 1, 1, 1) - 1
+    def yday = self - beginning_of_year + 1
+    def days_in_year = end_of_year - beginning_of_year + 1
+    def days_in_month = lunar_month.days
 
-    def prev_month
-      shift_to(Qreki.calc_from_date(to_date - day))
-    end
+    # Count lunations, not month numbers. Clamp only at the final destination.
+    def next_month(n = 1)
+      count(n)
+      return self if n.zero?
 
-    def next_year = shift_year(year + 1)
-    def prev_year = shift_year(year - 1)
+      target = lunar_month
+      n.abs.times do
+        boundary = n.positive? ? target.last_date + 1 : target.first_date - 1
+        q = Qreki.calc_from_date(boundary)
+        target = Qreki.lunar_month(q.year, q.month, uruu: q.uruu)
+      end
+      in_month(target)
+    end
+    alias >> next_month
+
+    def prev_month(n = 1) = next_month(-count(n))
+    alias << prev_month
+    def next_year(n = 1) = anniversary(year + count(n))
+    def prev_year(n = 1) = next_year(-count(n))
+
+    def anniversary(target, leap_month: :regular, missing_day: :last_day)
+      date = Qreki.occurrences(month, day, years: [target], uruu: uruu?,
+                               leap_month: leap_month, missing_day: missing_day).first
+      self.class.from_date(date) if date
+    end
 
     private
 
+    def count(n)
+      raise TypeError, "expected an integer" unless n.is_a?(Integer)
+
+      n
+    end
+
     def lunar_month
       Qreki.lunar_month(year, month, uruu: uruu?)
-    end
-
-    def shift_to(q)
-      in_month(Qreki.lunar_month(q.year, q.month, uruu: q.uruu))
-    end
-
-    def shift_year(target)
-      leap = uruu? && Qreki.valid_date?(target, month, 1, uruu: true)
-      in_month(Qreki.lunar_month(target, month, uruu: leap))
     end
 
     def in_month(target)

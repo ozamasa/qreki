@@ -1,8 +1,8 @@
 # JapaneseLunisolarCalendar numbers months sequentially, including the leap month.
 $ErrorActionPreference = 'Stop'
 $calendar = [System.Globalization.JapaneseLunisolarCalendar]::new()
-$year = 1989
-for ($d = [datetime]::new(1990,1,1); $d.Year -le 2040; $d = $d.AddDays(1)) {
+$year = 1960
+for ($d = [datetime]::new(1960,1,28); $d -le $calendar.MaxSupportedDateTime; $d = $d.AddDays(1)) {
     $month = $calendar.GetMonth($d)
     $day = $calendar.GetDayOfMonth($d)
     if ($month -eq 1 -and $day -eq 1) { $year = $d.Year }

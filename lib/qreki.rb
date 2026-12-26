@@ -1,5 +1,6 @@
 require "qreki/version"
 require "date"
+require "qreki/astronomy"
 
 # =========================================================================
 # Ruby port of 高野英明「旧暦計算サンプルプログラム」(QREKI.AWK)
@@ -33,21 +34,26 @@ module Qreki
   #    q.rokuyou : 六曜
   #    q.sekki : 二十四節気
   #=========================================================================
-  def self.calc(year, month, day)
-    calc_from_date(Date.new(year, month, day))
+  def self.calc(year, month, day, algorithm: :precise)
+    calc_from_date(Date.new(year, month, day), algorithm: algorithm)
   end
 
-  def self.calc_from_date(tm)
-    array = calc_kyureki(tm.year, tm.month, tm.day)
+  def self.calc_from_date(tm, algorithm: :precise)
+    array = calc_kyureki(tm.year, tm.month, tm.day, algorithm: algorithm)
+    record_for(tm, array, algorithm: algorithm)
+  end
+
+  def self.record_for(tm, array, algorithm: :precise)
     qreki = Qrk.new
     qreki.year    = array[0]
     qreki.uruu    = array[1]
     qreki.month   = array[2]
     qreki.day     = array[3]
     qreki.rokuyou = rokuyou_for(qreki.month, qreki.day)
-    qreki.sekki   = sekki(tm.year, tm.month, tm.day)
+    qreki.sekki   = sekki(tm.year, tm.month, tm.day, algorithm: algorithm)
     qreki
   end
+  private_class_method :record_for
 
   # =========================================================================
   #  新暦に対応する、旧暦を求める。
@@ -62,7 +68,8 @@ module Qreki
   #    this.month : 旧暦月
   #    this.day  : 旧暦日
   # =========================================================================
-  def self.calc_kyureki(year, mon, day)
+  def self.calc_kyureki(year, mon, day, algorithm: :precise)
+    check_algorithm(algorithm)
 
     chu     = Array.new(5, [])
     m       = Array.new(5).map{Array.new(3,0)}
@@ -74,7 +81,7 @@ module Qreki
     # -----------------------------------------------------------------------
     #  計算対象の直前にあたる二分二至の時刻を求める
     # -----------------------------------------------------------------------
-    chu[0], solar_longitude = chu_with_longitude(tm, 90)
+    chu[0], solar_longitude = chu_with_longitude(tm, 90, algorithm: algorithm)
 
     # -----------------------------------------------------------------------
     #  上で求めた二分二至の時の太陽黄経をもとに朔日行列の先頭に月名をセット
@@ -86,22 +93,22 @@ module Qreki
     #  chu[i]:中気の時刻
     # -----------------------------------------------------------------------
     (1..3).each do |i|
-      chu[i] = calc_chu(chu[i - 1] + 32, 30)
+      chu[i] = calc_chu(chu[i - 1] + 32, 30, algorithm: algorithm)
     end
     # -----------------------------------------------------------------------
     #  計算対象の直前にあたる二分二至の直前の朔の時刻を求める
     # -----------------------------------------------------------------------
-    saku[0] = calc_saku(chu[0])
+    saku[0] = calc_saku(chu[0], algorithm: algorithm)
 
     # -----------------------------------------------------------------------
     #  朔の時刻を求める
     # -----------------------------------------------------------------------
     (1..4).each do |i|
-      saku[i] = calc_saku(saku[i - 1] + 30)
+      saku[i] = calc_saku(saku[i - 1] + 30, algorithm: algorithm)
       # 前と同じ時刻を計算した場合（両者の差が26日以内）には、初期値を
       # +33日にして再実行させる。
       if (saku[i - 1].to_i - saku[i].to_i).abs <= 26
-        saku[i] = calc_saku(saku[i - 1] + 35)
+        saku[i] = calc_saku(saku[i - 1] + 35, algorithm: algorithm)
       end
     end
 
@@ -115,7 +122,7 @@ module Qreki
       (0..4).each do |i|
         saku[i] = saku[i + 1]
       end
-      saku[4] = calc_saku(saku[3] + 35)
+      saku[4] = calc_saku(saku[3] + 35, algorithm: algorithm)
 
     # -----------------------------------------------------------------------
     #  saku[0]が二分二至の時刻以後になってしまった場合には、朔をさかのぼり足
@@ -127,7 +134,7 @@ module Qreki
       [4,3,2,1].each do |i|
         saku[i] = saku[i - 1]
       end
-      saku[0] = calc_saku(saku[0] - 27)
+      saku[0] = calc_saku(saku[0] - 27, algorithm: algorithm)
     end
 
     # -----------------------------------------------------------------------
@@ -212,13 +219,14 @@ module Qreki
   #    求めた時刻（JSTユリウス日）を返す。
   #
   #  ※ 引数、戻り値ともユリウス日で表し、時分秒は日の小数で表す。
-  #     力学時とユリウス日との補正時刻=0.0secと仮定
+  #     :original は時刻補正なし。:precise は Astronomy で力学時に補正。
   # =========================================================================
-  def self.calc_chu(tm, longitude)
-    chu_with_longitude(tm, longitude).first
+  def self.calc_chu(tm, longitude, algorithm: :precise)
+    chu_with_longitude(tm, longitude, algorithm: algorithm).first
   end
 
-  def self.chu_with_longitude(tm, longitude)
+  def self.chu_with_longitude(tm, longitude, algorithm: :precise)
+    check_algorithm(algorithm)
     # -----------------------------------------------------------------------
     #  時刻引数を小数部と整数部とに分解する（精度を上げるため）
     # -----------------------------------------------------------------------
@@ -229,7 +237,7 @@ module Qreki
     # 直前の二分二至の黄経 λsun0 を求める
     # -----------------------------------------------------------------------
     t = (tm2 + 0.5) / 36525.0 + (tm1 - 2451545.0) / 36525.0
-    rm_sun  = longitude_sun(t)
+    rm_sun  = Astronomy.solar(t, algorithm)
     target_longitude = longitude * (rm_sun / longitude.to_f).to_i
 
     # -----------------------------------------------------------------------
@@ -245,7 +253,7 @@ module Qreki
       #    t = (tm + .5 - 2451545) / 36525;
       # -------------------------------------------------------------------
       t = (tm2 + 0.5) / 36525.0 + (tm1 - 2451545.0) / 36525.0
-      rm_sun = longitude_sun(t)
+      rm_sun = Astronomy.solar(t, algorithm)
 
       # -------------------------------------------------------------------
       #  黄経差 Δλ＝λsun －λsun0
@@ -297,9 +305,10 @@ module Qreki
   #    朔の時刻
   #
   #  ※ 引数、戻り値ともJSTユリウス日で表し、時分秒は日の小数で表す。
-  #     力学時とユリウス日との補正時刻=0.0secと仮定
+  #     :original は時刻補正なし。:precise は Astronomy で力学時に補正。
   # =========================================================================
-  def self.calc_saku(tm)
+  def self.calc_saku(tm, algorithm: :precise)
+    check_algorithm(algorithm)
     return FEB_2017_SAKU if tm >= FEB_2017_SAKU && tm < FEB_2017_MIDNIGHT + 1
 
     # -----------------------------------------------------------------------
@@ -328,8 +337,7 @@ module Qreki
       #    t = (tm + .5 - 2451545) / 36525;
       # -------------------------------------------------------------------
       t = (tm2 + 0.5) / 36525.0 + (tm1 - 2451545.0) / 36525.0
-      rm_sun = longitude_sun(t)
-      rm_moon = longitude_moon(t)
+      rm_sun, rm_moon = Astronomy.angles(t, algorithm)
 
       # -------------------------------------------------------------------
       #  月と太陽の黄経差Δλ
@@ -404,7 +412,7 @@ module Qreki
   # minute for this conjunction only, including the independent moon-age solver.
   # https://eco.mtk.nao.ac.jp/koyomi/yoko/2017/rekiyou173.html
   def self.corrected_saku(instant)
-    return instant unless instant.to_i == FEB_2017_MIDNIGHT
+    return instant unless (instant - FEB_2017_SAKU).abs < 0.01
 
     FEB_2017_SAKU
   end
@@ -628,10 +636,11 @@ module Qreki
   # 引数　 .... 計算対象となる年月日　$year $mon $day
   # 戻り値 .... ２４節気の名称
   #=========================================================================
-  def self.sekki(year, mon, day)
+  def self.sekki(year, mon, day, algorithm: :precise)
+    check_algorithm(algorithm)
     date = Date.new(year, mon, day)
-    today = solar_angle(date).div(15)
-    tomorrow = solar_angle(date + 1).div(15)
+    today = solar_angle(date, algorithm).div(15)
+    tomorrow = solar_angle(date + 1, algorithm).div(15)
     today == tomorrow ? "" : TERMS[tomorrow].dup
   end
 
@@ -655,6 +664,13 @@ module Qreki
     sreki
   end
 
+  def self.check_algorithm(algorithm)
+    return if algorithm == :precise || algorithm == :original
+
+    raise ArgumentError, "algorithm must be :precise or :original"
+  end
+  private_class_method :check_algorithm
+
   FEB_2017_MIDNIGHT = ymdt2jd(2017, 2, 27, 0, 0, 0)
   FEB_2017_SAKU = ymdt2jd(2017, 2, 26, 23, 58, 0)
   private_constant :FEB_2017_MIDNIGHT, :FEB_2017_SAKU
@@ -662,3 +678,4 @@ end
 
 require "qreki/calendar"
 require "qreki/lunar"
+require "qreki/recurrence"

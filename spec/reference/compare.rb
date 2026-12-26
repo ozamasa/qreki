@@ -6,7 +6,7 @@ require "when_exe"
 
 calendar = When.Calendar("Japanese")
 dotnet = File.readlines(ARGV.fetch(0), chomp: true)
-dates = Date.new(1990, 1, 1)..Date.new(2040, 12, 31)
+dates = Date.new(1960, 1, 28)..Date.new(2050, 1, 22)
 errors = 0
 dates.each_with_index do |date, index|
   q = Qreki.calc_from_date(date)

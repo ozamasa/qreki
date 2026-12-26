@@ -89,7 +89,7 @@ RSpec.describe Qreki::LunarYear do
   end
 
   it "partitions years into continuous months starting on conjunction days" do
-    years = ENV["QREKI_FULL_SCAN"] == "1" ? (1990..2040) : [2025, 2026, 2033, 2034]
+    years = ENV["QREKI_FULL_SCAN"] == "1" ? (1960..2049) : [2025, 2026, 2033, 2034]
     years.each do |y|
       year = Qreki.lunar_year(y)
       expect(year.months.size).to eq(year.leap? ? 13 : 12)
