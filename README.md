@@ -5,6 +5,7 @@ Qreki converts between Gregorian dates and Japanese lunisolar dates.
 日本の旧暦、六曜、二十四節気、月齢などを計算する Ruby ライブラリです。
 0.1.0 以降は Ruby 3.3 以上が必要です。CI の対象は 3.3、3.4、4.0 です。
 旧暦からの逆変換とコマンドライン機能は 0.1.0 で追加しました。
+0.2.0 では、旧暦の年・月の取得と、LunarDate による日付演算に対応しました。
 
 ## ブラウザで試す
 
