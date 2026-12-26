@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:; worker-src blob:">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzNCIgaGVpZ2h0PSIzNCIgdmlld0JveD0iMCAwIDM2IDM2Ij48Y2lyY2xlIGN4PSIxOCIgY3k9IjE4IiByPSIxNyIgZmlsbD0iIzE2Mzk0NyIvPjxwYXRoIGQ9Ik0yMyA1QTEzIDEzIDAgMSAwIDMxIDIyQTE0IDE0IDAgMCAxIDIzIDUiIGZpbGw9IiNmNmNmODMiLz48cGF0aCBkPSJNMjMgOWwxIDQgNCAxLTQgMS0xIDQtMS00LTQtMSA0LTF6IiBmaWxsPSIjZmZmIi8+PC9zdmc+">
+<title>干支ってなんなの？ ｜ 月とこよみ</title>
+<meta name="description" content="午年は12年ごと、丙午は60年ごと。十干と十二支の二つの輪を動かして、還暦の意味や年・月・日の干支をたどります。">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f6f0;color:#172e39;font:16px/1.95 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;--serif:"Hiragino Mincho ProN","Yu Mincho",serif}header,main,footer{width:min(90%,780px);margin:auto}header,.brand,.line,.steps{display:flex;align-items:center;justify-content:space-between}header{height:82px;border-bottom:1px solid #d4dbd3;font-size:14px}.brand,h1,h2{font-family:var(--serif);font-weight:600}.brand{gap:9px;font-size:22px;color:#172e39}.brand small{font:italic 17px Georgia;color:#617774}a{color:#11645d;text-underline-offset:4px}header a{text-decoration:none}a:hover{text-decoration:underline}h1{font-size:clamp(29px,5vw,46px);line-height:1.35;letter-spacing:.045em;margin:42px 0 18px}h2{font-size:clamp(22px,4vw,28px);line-height:1.6;margin:42px 0 12px}p{margin:0 0 1em}.lead{font-size:18px}strong{color:#125850}.sky{margin:26px 0 12px;padding:26px 32px;background:radial-gradient(ellipse at 80% 33%,#405e74,transparent 42%),linear-gradient(125deg,#102739,#193e53);color:#fffdf4;border-radius:18px}.line{min-height:160px}.line h3{font:600 clamp(23px,4vw,36px)/1.6 var(--serif);margin:4px 0}.line svg{width:32%;max-width:195px}.line span{color:#ffe0a3}.line small{font-size:15px;color:#c6d7df}.sky input{width:100%;accent-color:#ffd689;cursor:pointer;margin:10px 0;display:block}.steps{flex-wrap:wrap;gap:5px}.steps button{font:inherit;font-size:14px;border-radius:20px;border:1px solid #ffffff60;color:white;background:transparent;padding:4px 13px;cursor:pointer}.steps button:hover,.steps [aria-pressed=true]{background:#f7d898;color:#102739}.sky a{color:#ffe0a3;display:inline-block;margin-top:18px}.hint,footer{font-size:14px;color:#53666a}.hint{line-height:1.75}table{border-collapse:collapse;width:100%;font-size:15px;margin:20px 0}th,td{padding:11px 12px;text-align:left;border-bottom:1px solid #d8dfd9}th{background:#e8eee7}aside{padding:20px 24px;border:1px solid #e1dfd4;border-radius:14px;background:#fffefa;margin:18px 0}aside b{display:block;font-size:14px}aside i{display:block;background:#28756c;height:14px;border-radius:3px;margin:6px 0 15px}aside i:first-of-type{background:#ca9444;width:97.02%}aside p{margin:0}footer{margin:42px auto;padding:20px 0;border-top:1px solid #d8dfd9}footer a{display:inline-block;margin-right:14px}.go{display:inline-block;color:white;background:#16655f;text-decoration:none;padding:8px 20px;border-radius:9px}
+@media(max-width:580px){header{height:64px;font-size:13px}.brand{font-size:18px}.brand small{display:none}h1{margin-top:27px}.lead{font-size:16px}.sky{padding:14px}.line{min-height:123px}.line small,.line span{font-size:13px}.steps button{font-size:12px;padding:4px 8px}.sky a{font-size:14px}th,td{font-size:13px;padding:9px 6px}aside{padding:14px}.line h3{font-size:21px}h2{margin-top:32px}}
+</style>
+<style>
+#clock{background:linear-gradient(125deg,#10283d,#20465a);color:#fffdf2;padding:22px 30px;border-radius:18px;margin:22px 0 10px}
+#stamp,.controls,.rings,.scale{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#stamp b{font:600 29px var(--serif)}#stamp strong{font:600 34px var(--serif);color:#ffdf9d}#stamp small{display:block;font-size:14px;color:#dae7ee}
+#stamp>div:last-child{text-align:right}.rings{justify-content:center;gap:7%}.rings svg{width:44%;max-width:238px;font-family:var(--serif)}
+#clock input{width:100%;margin:10px 0 0;cursor:pointer;accent-color:#ffda8f}
+.scale{font-size:13px;color:#ccdee3}.controls{flex-wrap:wrap;margin:12px 0}.controls button{flex:1;font:inherit;padding:6px 9px;border:1px solid #ffffff60;color:#fffdf2;background:#ffffff09;border-radius:8px;cursor:pointer;white-space:nowrap}
+.controls button:hover,.controls button[aria-pressed=true]{background:#ffdf9d;color:#142c40}.controls button:disabled{opacity:.4;cursor:default}
+#why{padding-top:12px;border-top:1px solid #ffffff40;font-size:15px;min-height:4.5em;margin:0}
+pre{font:14px/1.8 Menlo,monospace;background:#e6ede7;padding:15px;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:9px}summary{cursor:pointer;color:#125850}a:focus-visible,button:focus-visible{outline:3px solid #dc9141;outline-offset:2px}
+@media(max-width:560px){#clock{padding:15px 12px}.rings{gap:2%}.rings svg{width:49%}#stamp b{font-size:22px}#stamp strong{font-size:26px}#stamp small,.scale{font-size:12px}.controls{gap:5px}.controls button{padding:6px 3px;font-size:13px}#why{font-size:14px;min-height:6.6em}th,td{padding:8px 5px}}
+</style>
+
+<header><a class="brand" href="index.html"><svg width="34" height="34" viewBox="0 0 36 36"><circle cx="18" cy="18" r="17" fill="#163947"/><path d="M23 5A13 13 0 1 0 31 22A14 14 0 0 1 23 5" fill="#f6cf83"/><path d="M23 9l1 4 4 1-4 1-1 4-1-4-4-1 4-1z" fill="#fff"/></svg>月とこよみ <small>qreki</small></a><a href="index.html">暦に戻る →</a></header>
+
+<main>
+<h1>干支ってなんなの？</h1>
+<p class="lead">「午年は12年ごとに来るのに、丙午（ひのえうま）はどうして60年に一度なの？」</p>
+<p>「あなたの干支は？」と聞かれて「うまです」と答えるとき、私たちが使っているのは「午」の一文字です。ところが、1966年も2026年も、午の前にもう一文字、「丙」が付きます。</p>
+<p>この二文字は別々の順番で巡っています。前の一文字は10種類の<strong>十干（じっかん）</strong>、後ろの一文字は12種類の<strong>十二支（じゅうにし）</strong>。組み合わせると、年や日を数える<strong>干支（えと）</strong>になります。</p>
+<h2>12年たつと、どちらが元に戻る？</h2>
+<p>1966年の丙午から始めましょう。「12年後」を押して、二つの輪の金色の印を見比べてください。</p>
+<section id="clock" aria-label="十干と十二支を動かす">
+<div id="stamp" aria-live="polite"><div><b id="year"></b><small id="elapsed"></small></div><div><strong id="pair"></strong><small id="reading"></small></div></div>
+<div class="rings"><svg viewBox="-110 -110 220 220" role="img" aria-label="十干の輪"></svg><svg viewBox="-110 -110 220 220" role="img" aria-label="十二支の輪"></svg></div>
+<input id="steps" type="range" min="0" max="60" value="0" aria-label="1966年からの経過年数">
+<div class="scale"><span>1966年</span><span>2026年</span></div>
+<div class="controls"><button id="prev">−1年</button><button id="next">＋1年</button><button data-n="0">最初</button><button data-n="12">12年後</button><button data-n="60">60年後</button></div>
+<p id="why" aria-live="polite"></p>
+</section>
+<p class="hint">つまみで1年ずつ進められます。白い縁取りは1966年の位置、金色は選んだ年の位置です。</p>
+<h2>なぜ120通りにならないの？</h2>
+<p>10種類と12種類から好きな文字を一つずつ選ぶなら、10 × 12 ＝ 120通りです。ところが干支では、二つの輪を<strong>必ず同時に一つずつ</strong>進めます。</p>
+<p>たとえば最初の組み合わせは甲子（きのえね）。次は乙丑（きのとうし）、その次は丙寅（ひのえとら）です。甲が戻ってくるのは10歩ごと。偶数の歩数しか進まないので、子のすぐ次にある丑と組んで「甲丑」になることはありません。</p>
+<aside><b>二つの輪が初めて一緒に戻るまで</b>
+<p>十干は10個を6周。十二支は12個を5周。どちらも60歩です。10と12の最小公倍数が60なので、組み合わせは60通り。これを六十干支といいます。</p></aside>
+<p>午の年だけをたどると、1966年の丙午から、戊午、庚午、壬午、甲午と進んで、2026年にようやく丙午に戻ります。生まれた年の干支に還るから、満60歳のお祝いを「還暦」と呼ぶのです。</p>
+<h2>「え」と「と」はどこから来た？</h2>
+<p>契約書で見かける甲、乙、丙も十干の仲間です。十干は後に陰陽五行の考え方と結びつき、木・火・土・金・水の五つに、それぞれ陽と陰が割り当てられました。</p>
+<p>陽を兄（え）、陰を弟（と）と呼びます。木の兄で「きのえ」、木の弟で「きのと」。この兄と弟が「えと」という読み方の由来です。</p>
+<table><thead><tr><th>五行</th><th>陽・兄（え）</th><th>陰・弟（と）</th></tr></thead><tbody>
+<tr><th>木</th><td>甲　きのえ</td><td>乙　きのと</td></tr>
+<tr><th>火</th><td>丙　ひのえ</td><td>丁　ひのと</td></tr>
+<tr><th>土</th><td>戊　つちのえ</td><td>己　つちのと</td></tr>
+<tr><th>金</th><td>庚　かのえ</td><td>辛　かのと</td></tr>
+<tr><th>水</th><td>壬　みずのえ</td><td>癸　みずのと</td></tr>
+</tbody></table>
+<p>丙は火の兄で「ひのえ」。それに午（うま）を合わせるので、丙午は「ひのえうま」と読みます。</p>
+<h2>日付を記録するための干支</h2>
+<p>中国の殷の時代の甲骨文字には、すでに日の干支が記されています。二つの輪を一日ごとに一つずつ進めれば、60日で一巡する日付の記号として使えます。</p>
+<p>年の干支は、歴史の教科書にも登場します。645年の「乙巳の変」、672年の「壬申の乱」、1868年に始まった「戊辰戦争」、1911年の「辛亥革命」。名前の最初の二文字が、その年の干支です。ただし同じ名前の年が60年おきに来るので、年代を特定するには元号などの手がかりも必要です。</p>
+<h2>同じ日に干支が三つあるのはなぜ？</h2>
+<p>「月とこよみ」には、年干支・月干支・日干支が並んでいます。年、月、日で、それぞれ別の歩幅で干支が進むからです。立春の前後を見てみましょう。</p>
+<table><thead><tr><th>2026年</th><th>年干支</th><th>月干支</th><th>日干支</th></tr></thead><tbody>
+<tr><td><a href="index.html?date=2026-02-03">2月3日</a></td><td>乙巳</td><td>己丑</td><td>戊申</td></tr>
+<tr><td><a href="index.html?date=2026-02-04">2月4日</a></td><td><strong>丙午</strong></td><td><strong>庚寅</strong></td><td>己酉</td></tr>
+<tr><td><a href="index.html?date=2026-02-05">2月5日</a></td><td>丙午</td><td>庚寅</td><td>庚戌</td></tr>
+</tbody></table>
+<p>3日から4日にかけては、三つとも変わっています。4日から5日にかけて変わったのは日干支だけです。</p>
+<p>年の区切りには元日や旧正月を使う考え方もあります。このサイトでは<strong>年干支は立春</strong>に、月干支は立春、啓蟄、清明など、<a href="seasons.html">二十四節気</a>を一つおきにたどった「節入り」の日に切り替えています。日干支は月末も年末も途切れず、毎日一つずつ進みます。</p>
+<h2>「午前」と「午後」の間にいるのは？</h2>
+<p>十二支は、時刻や方角も表します。一日を同じ長さの12区間に分けると、午の刻は今の午前11時から午後1時頃です。その真ん中が正午。正午より前が午前、後が午後です。</p>
+<details><summary>十二支の動物、時刻と方角を見比べる</summary>
+<table><thead><tr><th>十二支</th><th>動物</th><th>時刻の目安</th><th>方角</th></tr></thead><tbody id="animals"></tbody></table>
+<p class="hint">時刻は定時法の目安です。方角の角度は北を0度として時計回りに測ります。</p></details>
+<h2>60年に一度の年が、人口のグラフに残った</h2>
+<p>1966年、日本の出生数は前年に比べて約25％減りました。総務省統計局は、その背景に、丙午生まれの女性の性格を決めつける迷信があり、出産を避けた夫婦が多かったと説明しています。</p>
+<p>生まれた年の干支で人の性格が決まるという科学的な根拠はありません。それでも、人々が迷信を意識して行動した跡は、何十年も後の年齢別人口のグラフにまで残りました。</p>
+<p>1966年から60年たって、2026年に同じ丙午が巡ってきました。暦の二文字は同じです。では、その二文字を見て人が思うことまで、60年前と同じでしょうか。</p>
+<p><a href="rokuyo.html">六曜ってなんなの？　大安や仏滅と日取りの話 →</a></p>
+<h2>二つの輪を、Rubyで回す</h2>
+<p>甲子を0番目として、何歩進んだかを <code>n</code> に入れます。10で割った余りで十干の位置を、12で割った余りで十二支の位置を選びます。</p>
+<pre>stems = "甲乙丙丁戊己庚辛壬癸"
+branches = "子丑寅卯辰巳午未申酉戌亥"
+
+[0, 1, 12, 60].each do |n|
+  puts stems[n % 10] + branches[n % 12]
+end
+# 甲子、乙丑、丙子、甲子</pre>
+<p>12歩では「子」だけが戻り、60歩で「甲子」に戻ります。数千年前の人たちも使っていた数え方を、今のプログラムではこんなふうに表せます。</p>
+<a class="go" href="index.html?date=2026-02-04&amp;example=eto#lab">立春の日の干支をRubyで試す →</a>
+</main>
+<footer>参考資料<br>
+<a href="https://eco.mtk.nao.ac.jp/koyomi/faq/60kansi.html">国立天文台「六十干支」</a>
+<a href="https://eco.mtk.nao.ac.jp/koyomi/wiki/B4B3BBD9.html">暦Wiki「干支」</a>
+<a href="https://eco.mtk.nao.ac.jp/koyomi/wiki/BDBDC6F3BBD9.html">暦Wiki「十二支」</a>
+<a href="https://www.stat.go.jp/data/kokusei/2020/ayumi/pdf/ayumi_all.pdf#page=17">総務省統計局「国勢調査100年のあゆみ」PDF</a>
+</footer>
+<script>
+const el=id=>document.getElementById(id),stems='甲乙丙丁戊己庚辛壬癸',branches='子丑寅卯辰巳午未申酉戌亥';
+const a='きのえ きのと ひのえ ひのと つちのえ つちのと かのえ かのと みずのえ みずのと'.split(' '),b='ね うし とら う たつ み うま ひつじ さる とり いぬ い'.split(' ');
+const animals='ネズミ ウシ トラ ウサギ 竜 ヘビ ウマ ヒツジ サル ニワトリ イヌ イノシシ'.split(' ');
+el('animals').innerHTML=[...branches].map((ch,i)=>'<tr><th>'+ch+'（'+b[i]+'）</th><td>'+animals[i]+'</td><td>'+((i*2+23)%24)+'〜'+(i*2+1)+'時</td><td>'+(['北','','','東','','','南','','','西'][i]||i*30+'°')+'</td></tr>').join('');
+function draw(n){
+ const i=(n+2)%10,j=(n+6)%12;
+ el('year').textContent=(1966+n)+'年';el('elapsed').textContent=n?'1966年から'+n+'年後':'出発点';
+ el('pair').textContent=stems[i]+branches[j];el('reading').textContent=a[i]+b[j];
+ el('steps').value=n;el('steps').setAttribute('aria-valuetext',(1966+n)+'年 '+el('pair').textContent);
+ el('prev').disabled=!n;el('next').disabled=n===60;
+ document.querySelectorAll('[data-n]').forEach(btn=>btn.setAttribute('aria-pressed',+btn.dataset.n===n));
+ document.querySelectorAll('.rings svg').forEach((svg,k)=>{
+ const chars=k?branches:stems,active=k?j:i,base=k?6:2;
+ let html='<circle r="88" fill="none" stroke="#547281"/>';
+ [...chars].forEach((ch,z)=>{
+ const t=z*2*Math.PI/chars.length,x=88*Math.sin(t),y=-88*Math.cos(t);
+ html+='<g transform="translate('+x+' '+y+')"><circle r="18" fill="'+(z===active?'#ffdb91':'#25475d')+'" stroke="'+(z===base?'white':'#547281')+'" stroke-width="'+(z===base?2.5:1)+'"/><text text-anchor="middle" y="7" font-size="21" fill="'+(z===active?'#112f40':'white')+'">'+ch+'</text></g>'
+ });
+ svg.innerHTML=html+'<text text-anchor="middle" y="-7" font-size="22" fill="white">'+(k?'十二支':'十干')+'</text><text text-anchor="middle" y="21" font-size="16" fill="#ffdf9d">'+(k?'12年':'10年')+'で一周</text>';
+ });
+ el('why').textContent=!n?'丙と午から出発します。1年進めると、丙は丁に、午は未に変わります。':n===60?'十干が6周、十二支が5周。二つが初めて一緒に戻り、再び丙午です。':j===6?'十二支は午に戻りました。十干は丙から'+n%10+'つ進んだ「'+stems[i]+'」です。':i===2?'十干は丙に戻りました。十二支はまだ「'+branches[j]+'」です。':'十干は丙から'+n%10+'つ先の「'+stems[i]+'」、十二支は午から'+n%12+'つ先の「'+branches[j]+'」にいます。';
+}
+el('steps').oninput=e=>draw(+e.target.value);
+el('prev').onclick=()=>draw(+el('steps').value-1);
+el('next').onclick=()=>draw(+el('steps').value+1);
+document.querySelectorAll('[data-n]').forEach(btn=>btn.onclick=()=>draw(+btn.dataset.n));draw(0);
+</script></html>
