@@ -189,11 +189,22 @@ d.end_of_year.yday  # => 384
 `>>` と `<<` は月単位です。複数月の移動では最後にだけ月末を調整します。
 `beginning_of_year`、`end_of_year`、`yday`（元日は1）、`days_in_month`、`days_in_year` も利用できます。
 
-## 天文計算の変更（0.3.0）
+## 天文計算（0.4.0）
 
-1900〜2099年付近の計算では、[NASAのΔT近似式](https://eclipse.gsfc.nasa.gov/SEhelp/deltatpoly2004.html)を使って力学時に換算し、太陽の光行差と章動の主要項を考慮します。範囲外の時刻には従来の近似式を使います。朔の時刻、月齢、節気や雑節の日付などが旧版と変わる場合があります。将来のΔTは予測値です。
+標準の `:precise` は、1900〜2099年付近で地球の位置に VSOP87D、月の黄経に ELP/MPP02 の主要項を使います。
+[astronomia 4.3.1](https://github.com/commenthol/astronomia) から抽出した固定係数を同梱しています（MIT、[LICENSE.txt](LICENSE.txt)参照）。
+計算時に外部天体暦ファイルやネット接続は不要です。
+
+[NASAのΔT近似式](https://eclipse.gsfc.nasa.gov/SEhelp/deltatpoly2004.html)を使って力学時に換算し、太陽の光行差と章動の主要項を考慮します。対象期間外の時刻には従来の近似式を使います。朔の時刻、月齢、節気や雑節の日付などが旧版と変わる場合があります。将来のΔTは予測値です。
 
 `Qreki.calc`、`calc_from_date`、`calc_kyureki`、`sekki`、`calc_saku`、`calc_chu` は呼び出しごとに `algorithm: :precise`（既定）と `algorithm: :original` を選べます。`:original` は従来の天文近似式を使います。どちらの方式も同じ置閏規則を使い、特定の日付の補正は行いません。
+
+`calc_saku` は指定時刻以前の朔を、黄経差がゼロを通過する区間に絞って探索します。
+春分付近で次の朔を返すことがあった問題を両方式で修正しました。
+
+0.3.1 と1900〜2099年の全日を比較すると、標準方式の旧暦日付は2097年1月13日〜2月11日の30日間で変わります。
+2097年1月の朔は日本時間の午前0時に近く、ΔTの予測次第で日付が変わります。
+二十四節気では1950年の大寒が1月20日、1964年の白露が9月7日になります。
 
 ## 計算の基準
 
@@ -224,7 +235,12 @@ qreki --lunar 2033-11-01 --leap    # 2033-12-22
 - 通常のテストでは、国立天文台「暦要項」の[朔弦望](https://eco.mtk.nao.ac.jp/koyomi/yoko/2026/rekiyou263.html)から抽出した2010〜2027年の朔・望の日付を照合します。同期間の[二十四節気](https://eco.mtk.nao.ac.jp/koyomi/yoko/2026/rekiyou262.html)も検証します。朔223件と節気432件の時刻は、従来方式と比較して平均絶対誤差が半分未満になることを検査します。
 - CI の reference ジョブでは、1960年1月28日〜2050年1月22日の32,868日について、旧暦の年・月・日と閏月の区別を [when_exe 0.5.0](https://rubygems.org/gems/when_exe/versions/0.5.0) の Japanese と [.NET JapaneseLunisolarCalendar](https://learn.microsoft.com/dotnet/api/system.globalization.japaneselunisolarcalendar) の両方と比較します。これらは利用時の依存関係には含めません。
 
-- 参考として1900〜2099年の73,049日を when_exe 0.5.0 と比較すると、1947年、2051年、2074年に計118日の差があります。どちらの方式が正しいかは未確定です。比較範囲全体の精度を保証するものではありません。
+- 参考として1900〜2099年の73,049日を when_exe 0.5.0 と比較すると、1947年、2051年、2074年、2097年に計148日の差があります。どちらの方式が正しいかは未確定です。比較範囲全体の精度を保証するものではありません。
+
+## 計算速度の測定
+
+`ruby -Ilib benchmark/astronomy.rb` で初回変換、年間カレンダー、朔、節気、月齢、逆変換を測定します。
+各測定はキャッシュを分け、初回を除いた7回の中央値を表示します。朔は連続する100日と32日おきの100回を区別します。
 
 ## Development
 

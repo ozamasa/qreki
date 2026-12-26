@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "qreki/coefficients"
+
 module Qreki
   # Approximate TT - UT in seconds. Espenak/Meeus polynomial segments.
   # https://eclipse.gsfc.nasa.gov/SEhelp/deltatpoly2004.html
@@ -34,30 +36,68 @@ module Qreki
       end
     end
 
-    # Apparent solar longitude. Leading nutation terms (arcseconds)
-    # and the annual aberration correction, Meeus ch. 22 and 25.
+    RAD = Math::PI / 180.0
+    ARCSECOND = RAD / 3600
+    CENTURY_SECONDS = 86_400.0 * 36_525
+
     def solar(t, algorithm)
       year = 2000 + 100*t
       return Qreki.longitude_sun(t) if algorithm == :original || !(1900...2100).cover?(year)
 
-      tt = t + delta_t(year) / (86_400 * 36_525)
-      node = (125.04452 - 1934.136261*tt) * RAD_PER_DEGREE
-      sun = (280.4665 + 36000.7698*tt) * RAD_PER_DEGREE
-      moon = (218.3165 + 481267.8813*tt) * RAD_PER_DEGREE
-      nutation = -17.20*Math.sin(node) - 1.32*Math.sin(2*sun) -
-                 0.23*Math.sin(2*moon) + 0.21*Math.sin(2*node)
-      (Qreki.longitude_sun(tt) + (nutation - 20.4898)/3600) % 360
+      tt = t + delta_t(year) / CENTURY_SECONDS
+      ((sun(tt) + nutation(tt)) / RAD) % 360
     end
 
     def angles(t, algorithm)
       year = 2000 + 100*t
       if algorithm == :precise && (1900...2100).cover?(year)
-        tt = t + delta_t(year) / (86_400 * 36_525)
-        # Common nutation cancels in the lunar-solar difference.
-        [(Qreki.longitude_sun(tt) - 20.4898 / 3600) % 360, Qreki.longitude_moon(tt)]
+        tt = t + delta_t(year) / CENTURY_SECONDS
+        # Common nutation cancels. Mean lunar light travel time is 1.28 s.
+        [(sun(tt) / RAD) % 360, (moon(tt - 1.28 / CENTURY_SECONDS) / RAD) % 360]
       else
         [Qreki.longitude_sun(t), Qreki.longitude_moon(t)]
       end
+    end
+
+    # VSOP87D uses Julian millennia, the other series Julian centuries.
+    def earth(series, t)
+      value = 0.0
+      series.reverse_each do |rows|
+        value = value*t + rows.sum { |a, b, c| a * Math.cos(b + c*t) }
+      end
+      value
+    end
+
+    def sun(t)
+      radius = earth(EARTH_RADIUS, t / 10.0)
+      # Frame offset, precession rate correction and annual aberration.
+      correction = (0.09033 + 0.29965*t + 20.4898/radius) * ARCSECOND
+      earth(EARTH_LONGITUDE, t / 10.0) + Math::PI - correction
+    end
+
+    def moon(t)
+      precession = t*(5028.79695 + t*(1.112 + t*(0.000077 - 0.00002353*t)))
+      longitude = 0.0
+      MOON_LONGITUDE.reverse_each do |rows|
+        longitude = longitude*t + rows.sum do |a, b, c, d, e, f|
+          a * Math.sin(b + t*(c + t*(d + t*(e + t*f))))
+        end
+      end
+      mean = 0.0
+      MOON_MEAN.reverse_each { |coefficient| mean = mean*t + coefficient }
+      mean + (precession + longitude) * ARCSECOND
+    end
+
+    def nutation(t)
+      d = (297.85036 + t*(445267.11148 + t*(-0.0019142 + t/189474))) * RAD
+      m = (357.52772 + t*(35999.05034 + t*(-0.0001603 - t/300000))) * RAD
+      n = (134.96298 + t*(477198.867398 + t*(0.0086972 + t/56250))) * RAD
+      f = (93.27191 + t*(483202.017538 + t*(-0.0036825 + t/327270))) * RAD
+      o = (125.04452 + t*(-1934.136261 + t*(0.0020708 + t/450000))) * RAD
+      sum = NUTATION.sum do |a, b, c, g, h, s, u|
+        (s + t*u) * Math.sin(a*d + b*m + c*n + g*f + h*o)
+      end
+      sum * ARCSECOND * 0.0001
     end
   end
 end

@@ -313,103 +313,56 @@ module Qreki
   #   Qreki.calc_saku(Qreki.ymdt2jd(2026, 2, 18, 0, 0, 0))
   def self.calc_saku(tm, algorithm: :precise)
     check_algorithm(algorithm)
+    # Consecutive conjunctions are more than 29 days apart. Keep just
+    # one result per model, leaving a margin at the next boundary.
+    cache = Thread.current[:qreki_last_saku] ||= {}
+    last = cache[algorithm]
+    return last if last && tm >= last && tm - last < 28
 
-    # -----------------------------------------------------------------------
-    #  ループカウンタのセット
-    # -----------------------------------------------------------------------
-    lc = 0
+    cache[algorithm] = preceding_conjunction(tm.to_f, algorithm)
+  end
 
-    # -----------------------------------------------------------------------
-    #  時刻引数を小数部と整数部とに分解する（精度を上げるため）
-    # -----------------------------------------------------------------------
-    tm1 = tm.to_i
-    tm2 = tm - tm1 + JST_TO_UTC  # JST -> UTC
+  def self.preceding_conjunction(tm, algorithm)
+    # Estimate the start of this lunation. Bracket the zero crossing on
+    # its own side of the opposition, never searching past the input.
+    phase = elongation(tm, algorithm)
+    return tm if phase.zero?
 
-    # -----------------------------------------------------------------------
-    #  繰り返し計算によって朔の時刻を計算する
-    #  （誤差が±1.0 sec以内になったら打ち切る。）
-    # -----------------------------------------------------------------------
-    delta_t1 ||= 0.0
-    delta_t2 ||= 1.0
-
-    while ( delta_t1 + delta_t2 ).abs > ( 1.0 / 86400.0 )
-      lc += 1
-
-      # -------------------------------------------------------------------
-      #  太陽の黄経λsun(t) ,月の黄経λmoon(t) を計算
-      #    t = (tm + .5 - 2451545) / 36525;
-      # -------------------------------------------------------------------
-      t = (tm2 + 0.5) / 36525.0 + (tm1 - 2451545.0) / 36525.0
-      rm_sun, rm_moon = Astronomy.angles(t, algorithm)
-
-      # -------------------------------------------------------------------
-      #  月と太陽の黄経差Δλ
-      #  Δλ＝λmoon－λsun
-      # -------------------------------------------------------------------
-      delta_rm = rm_moon - rm_sun
-
-      # -------------------------------------------------------------------
-      #  ループの１回目（lc=1）で delta_rm < 0 の場合には引き込み範囲に
-      #  入るように補正する
-      # -------------------------------------------------------------------
-      if lc==1 && delta_rm < 0
-        delta_rm = normalization_angle(delta_rm)
-      # -------------------------------------------------------------------
-      #  春分の近くで朔がある場合（0 ≦λsun≦ 20）で、
-      #  月の黄経λmoon≧300 の場合には、
-      #  Δλ＝ Δλ － 360 と計算して補正する
-      # -------------------------------------------------------------------
-      elsif rm_sun >= 0 && rm_sun <= 20 && rm_moon >= 300
-        delta_rm = normalization_angle(delta_rm)
-        delta_rm -= 360
-      # -------------------------------------------------------------------
-      #  Δλの引き込み範囲（±40°）を逸脱した場合には、補正を行う
-      # -------------------------------------------------------------------
-      elsif delta_rm.abs > 40
-        delta_rm = normalization_angle(delta_rm)
-      end
-
-      # -------------------------------------------------------------------
-      #  時刻引数の補正値 Δt
-      #  delta_t = delta_rm * 29.530589 / 360;
-      # -------------------------------------------------------------------
-      delta_t1 = ( delta_rm * 29.530589 / 360.0 ).to_i
-      delta_t2 = ( delta_rm * 29.530589 / 360.0 ) - delta_t1
-
-      # -------------------------------------------------------------------
-      #  時刻引数の補正
-      #  tm -= delta_t;
-      # -------------------------------------------------------------------
-      tm1 = tm1 - delta_t1
-      tm2 = tm2 - delta_t2
-      if( tm2 < 0 )
-        tm1 -= 1.0
-        tm2 += 1.0
-      end
-
-      # -------------------------------------------------------------------
-      #  ループ回数が15回になったら、初期値 tm を tm-26 とする。
-      # -------------------------------------------------------------------
-      if( lc == 15 && (delta_t1 + delta_t2).abs > (1 / 86400.0) )
-        tm1 = (tm - 26).to_i
-        tm2 = 0
-      # -------------------------------------------------------------------
-      #  初期値を補正したにも関わらず、振動を続ける場合には初期値を答えとし
-      #  て返して強制的にループを抜け出して異常終了させる。
-      # -------------------------------------------------------------------
-      elsif( lc > 30 && (delta_t1 + delta_t2).abs > (1 / 86400.0) )
-        tm1 = tm
-        tm2 = 0
-        break
-      end
+    estimate = tm - phase * 29.530589 / 360
+    left = estimate - 5
+    right = [estimate + 5, tm].min
+    low = elongation(left, algorithm) - 360
+    high = right == tm ? phase : elongation(right, algorithm)
+    unless low.between?(-180, 0) && high.between?(0, 180)
+      raise RangeError, "cannot bracket the preceding new moon"
     end
 
-    # -----------------------------------------------------------------------
-    #  戻り値の作成
-    #    時刻引数を合成し、戻り値（ユリウス日）とする
-    # -----------------------------------------------------------------------
-    tm2 + tm1 - JST_TO_UTC
+    # Secant steps converge quickly. Bisect when the next step would
+    # leave the bracket or the secant has stopped making progress.
+    x, fx = left, low
+    y, fy = right, high
+    48.times do |i|
+      return right if left.next_float >= right || high.zero?
+
+      if i < 8 && fy != fx
+        probe = y - fy * (y - x) / (fy - fx)
+        # Resolve the final rounding step on the post-conjunction side.
+        probe = fy.negative? ? y.next_float : y.prev_float if probe == y
+      end
+      probe = (left + right) / 2.0 unless probe && probe > left && probe < right
+      value = elongation(probe, algorithm)
+      value -= 360 if value > 180
+
+      if value.negative?
+        left = probe
+      else
+        right, high = probe, value
+      end
+      x, fx, y, fy = y, fy, probe, value
+    end
+    right
   end
+  private_class_method :preceding_conjunction
 
   # =========================================================================
   #  角度の正規化を行う。すなわち引数の範囲を ０≦θ＜３６０ にする。

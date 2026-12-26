@@ -140,23 +140,7 @@ module Qreki
     #   Qreki.moon_age(Date.new(2017, 2, 27)).round(3)
     def moon_age(date)
       noon = midnight(date) + 0.5
-      # Find the most recent 360-to-0 crossing, then refine within that day.
-      upper = noon
-      31.times do
-        break if elongation(upper - 1) > elongation(upper)
-
-        upper -= 1
-      end
-      lower = upper - 1
-      20.times do
-        mid = (lower + upper) / 2
-        if elongation(mid) > 180
-          lower = mid
-        else
-          upper = mid
-        end
-      end
-      noon - upper
+      noon - calc_saku(noon)
     end
 
     # 新暦の年または月に含まれる新月と満月の日を返します。
@@ -238,12 +222,18 @@ module Qreki
     end
 
     def solar_angle(date, algorithm = :precise)
-      Astronomy.solar(centuries(midnight(date)), algorithm) % 360
+      day = midnight(date)
+      cache = Thread.current[:qreki_solar_angles] ||= {}
+      key = [day, algorithm]
+      return cache[key] if cache.key?(key)
+
+      cache.shift if cache.size >= 800
+      cache[key] = Astronomy.solar(centuries(day), algorithm) % 360
     end
 
-    def elongation(tm)
+    def elongation(tm, algorithm = :precise)
       t = centuries(tm)
-      sun, moon = Astronomy.angles(t, :precise)
+      sun, moon = Astronomy.angles(t, algorithm)
       (moon - sun) % 360
     end
   end
