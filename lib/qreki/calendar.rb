@@ -20,12 +20,25 @@ module Qreki
                    117 => "夏土用入り", 207 => "秋土用入り", 297 => "冬土用入り" }.freeze
 
   class Qrk
+    # 睦月、如月などの和風月名を返します。
+    # @return [String] 睦月、如月などの和風月名を返します。
+    # @example
+    #   Qreki.calc(2033, 12, 22).month_name
     def month_name
       MONTHS.fetch(month - 1)
     end
   end
 
   class << self
+    # 閏月を区別して旧暦から新暦に変換します。
+    # @param year [Integer] 旧暦年
+    # @param month [Integer] 月（1〜12）
+    # @param day [Integer] 日
+    # @param uruu [Boolean] 閏月なら true。通常月は false。
+    # @return [Date] 閏月を区別して旧暦から新暦に変換します。
+    # @raise [ArgumentError] 対象の旧暦日付が存在しない場合。
+    # @example
+    #   Qreki.to_date(2033, 11, 1, uruu: true)
     def to_date(year, month, day, uruu: false)
       unless year.is_a?(Integer) && month.is_a?(Integer) && month.between?(1, 12) &&
              day.is_a?(Integer) && day.between?(1, 30) && [true, false].include?(uruu)
@@ -38,6 +51,13 @@ module Qreki
       first + (day - 1)
     end
 
+    # 新暦の年月または一年間の各日と旧暦情報を対応付けます。
+    # @param year [Integer] 新暦年
+    # @param month [Integer,nil] 新暦月。省略すると一年分。
+    # @return [Hash{Date => Qreki::Qrk}] 新暦の年月または一年間の各日と旧暦情報を対応付けます。
+    # @raise [ArgumentError] 月が範囲外の場合。
+    # @example
+    #   Qreki.calendar(2026, 2).fetch(Date.new(2026, 2, 17)).day
     def calendar(year, month = nil)
       parts = nil
       dates(year, month).to_h do |date|
@@ -51,6 +71,11 @@ module Qreki
       end
     end
 
+    # 新暦年の二十四節気を日付順に返します。
+    # @param year [Integer] 新暦年
+    # @return [Hash{Date => String}] 新暦年の二十四節気を日付順に返します。
+    # @example
+    #   Qreki.sekki_list(2026).key("立春")
     def sekki_list(year)
       dates(year).each_with_object({}) do |date, result|
         name = sekki(date.year, date.month, date.day)
@@ -58,10 +83,20 @@ module Qreki
       end
     end
 
+    # 指定日にあたる七十二候の名前を返します。
+    # @param date [Date] 新暦の日付
+    # @return [String] 指定日にあたる七十二候の名前を返します。
+    # @example
+    #   Qreki.kou(Date.new(2026, 2, 4))
     def kou(date)
       SEASONS[((solar_angle(date + 1) - 315) % 360).div(5)]
     end
 
+    # 節分、彼岸入り、土用入りなどの雑節を新暦の日付順に返します。
+    # @param year [Integer] 新暦年
+    # @return [Hash{Date => String}] 節分、彼岸入り、土用入りなどの雑節を新暦の日付順に返します。
+    # @example
+    #   Qreki.zassetsu(2026).key("節分")
     def zassetsu(year)
       terms = sekki_list(year).invert
       spring = terms.fetch("立春")
@@ -82,6 +117,11 @@ module Qreki
       events.sort.to_h
     end
 
+    # 年・月・日の干支を :year、:month、:day で返します。年は立春、月は節入りで変わります。
+    # @param date [Date] 新暦の日付
+    # @return [Hash{Symbol => String}] 年・月・日の干支を :year、:month、:day で返します。年は立春、月は節入りで変わります。
+    # @example
+    #   Qreki.eto(Date.new(2026, 2, 4))
     def eto(date)
       # Solar year starts at 315 degrees, months at each subsequent 30 degrees.
       index = ((solar_angle(date + 1) - 315) % 360).div(30)
@@ -92,6 +132,12 @@ module Qreki
     end
 
     # Elapsed days since conjunction at noon JST.
+
+    # 日本時間の正午の月齢を、直前の朔からの経過日数で返します。夕方以降に新月になる日は約29の場合があります。
+    # @param date [Date] 新暦の日付
+    # @return [Float] 日本時間の正午の月齢を、直前の朔からの経過日数で返します。夕方以降に新月になる日は約29の場合があります。
+    # @example
+    #   Qreki.moon_age(Date.new(2017, 2, 27)).round(3)
     def moon_age(date)
       noon = midnight(date) + 0.5
       # Find the most recent 360-to-0 crossing, then refine within that day.
@@ -113,6 +159,13 @@ module Qreki
       noon - corrected_saku(upper)
     end
 
+    # 新暦の年または月に含まれる新月と満月の日を返します。
+    # @param year [Integer] 新暦年
+    # @param month [Integer,nil] 新暦月。省略すると一年分。
+    # @return [Hash{Date => String}] 新暦の年または月に含まれる新月と満月の日を返します。
+    # @raise [ArgumentError] 月が範囲外の場合。
+    # @example
+    #   Qreki.moon_phases(2017, 2)
     def moon_phases(year, month = nil)
       dates(year, month).each_with_object({}) do |date, result|
         start = midnight(date)

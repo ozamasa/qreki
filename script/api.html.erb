@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>qreki <%= Qreki::VERSION %> APIリファレンス ｜ 月とこよみ</title>
+<meta name="description" content="Rubyで旧暦を扱うqrekiの使い方。新暦と旧暦の変換、閏月、日付の演算、繰り返しの指定を実行例で調べられます。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='17' fill='%23163947'/%3E%3Cpath d='M23 5A13 13 0 1 0 31 22A14 14 0 0 1 23 5' fill='%23f6cf83'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}body{background:#f7f6f0;color:#172e39;font:16px/1.8 system-ui,sans-serif;margin:0}
+main,header,footer{width:min(1120px,92%);margin:auto}header,nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px}header,footer{padding:18px 0;border-bottom:1px solid #cdd9d2}
+a{color:#11645d;text-underline-offset:4px}a:hover{color:#894518}header>a,h1,h2{font-family:"Yu Mincho",serif;color:#172e39}header>a{font-size:21px;text-decoration:none}h1{font-size:clamp(25px,4vw,40px);line-height:1.4;margin:32px 0 12px}
+h2{margin:0;font-size:24px}h3,p{margin:8px 0}small,footer{font-size:14px;color:#516768}code,pre,h3{font-family:Menlo,Consolas,monospace;overflow-wrap:anywhere;white-space:pre-wrap}code{font-size:.94em}pre{background:#173648;color:#ffe2a5;padding:14px 18px;border-radius:10px;font-size:14px;line-height:1.65}pre span{color:#cfebe7}
+.layout{display:grid;grid-template-columns:235px minmax(0,1fr);gap:40px;margin-top:28px}aside{position:sticky;top:12px;align-self:start}input{font:inherit;width:100%;padding:7px 10px;border:1px solid #99aca4;border-radius:7px}aside a{display:block;padding:5px 0;font-size:14px}aside small{display:block;margin:5px 0 12px}
+section{margin-bottom:40px;scroll-margin-top:15px}article{border-top:1px solid #c4d1cd;padding:12px 0 18px;scroll-margin-top:12px}article:target{border-top:3px solid #ba7728}h3{font-size:17px;line-height:1.55}h3 a{text-decoration:none}h3 a:hover{text-decoration:underline}dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 15px;font-size:14px}dt{font-weight:600}dd{margin:0;overflow-wrap:anywhere}dd code{color:#085e59}button{cursor:pointer;font:inherit}footer{padding-bottom:42px}
+@media(max-width:760px){.layout{display:block}aside{position:static;margin-bottom:18px}aside a{display:inline-block;margin-right:14px}h3{font-size:15px}pre{font-size:13px}dl{gap:5px 9px}header{gap:6px}nav{font-size:13px}}
+</style>
+</head>
+<body>
+<header id="top"><a href="../">月とこよみ</a><nav><a href="../#lab">Rubyで試す</a><a href="https://github.com/ozamasa/qreki">GitHub</a><a href="https://rubygems.org/gems/qreki">RubyGems</a></nav></header>
+<main>
+<h1>qreki APIリファレンス</h1>
+<small>v<%= Qreki::VERSION %>　／　Ruby 3.3 以上　／　日本標準時</small>
+<p>たとえば、旧暦の8月15日が新暦のいつになるかを調べるには、次のように書きます。</p>
+<pre>require "qreki"
+puts Qreki.to_date(2026, 8, 15)  <span># =&gt; 2026-09-25</span></pre>
+<p>以下の例では <code>require "qreki"</code> を省略しています。<code>.</code> はクラスやモジュールのメソッド、<code>#</code> はインスタンスのメソッドです。</p>
+<div class="layout">
+<aside><label for="query">APIを検索</label><input id="query" type="search" placeholder="例　月齢、next_month"><small id="count" aria-live="polite">全<%= total %>項目</small>
+<% sections.each_key do |name| %>
+<a href="#<%= anchor(name) %>"><%= h(name.delete_prefix("Qreki::")) %></a>
+<% end %>
+<a href="#top">ページ上部へ ↑</a></aside>
+<div>
+<% sections.each do |name, rows| %>
+<section id="<%= anchor(name) %>">
+<h2><%= h(name) %></h2>
+<p><%= name == "天文計算" ? "移植元の計算を調べるための低水準APIです。通常の日付変換には Qreki.calc と Qreki.to_date を使います。" : h(documented(name).docstring) %></p>
+<% rows.each do |row|; doc = row[:doc] %>
+<article id="<%= row[:id] %>">
+<h3><a href="#<%= row[:id] %>"><%= h(row[:signature]) %></a></h3>
+<p><%= h(doc.docstring) %></p>
+<% if row[:alias_of] %><small><%= h(row[:alias_of]) %> の別名</small><% end %>
+<% if row[:writable] %><small>読み書き可能（<%= h(row[:name]) %>=）</small><% end %>
+<dl>
+<% [:param, :yieldparam, :return, :raise].each do |kind|; doc.tags(kind).each do |tag| %>
+<dt><%= {param: "引数", yieldparam: "ブロック", return: "戻り値", raise: "例外"}[kind] %></dt>
+<dd><code><%= h([tag.name,tag.types.join(" / ")].compact.join("　")) %></code> <%= h(tag.text) unless kind == :return && tag.text == doc.docstring.to_s %></dd>
+<% end; end %>
+</dl>
+<pre><%= h(row[:example]) %><% if row[:result] %>
+<span># =&gt; <%= h(row[:result]) %></span><% end %></pre>
+</article>
+<% end %>
+<a href="#top">ページ上部へ ↑</a></section>
+<% end %>
+</div></div></main>
+<footer>qreki <%= Qreki::VERSION %> のYARDコメントから生成。天文計算は近似値です。<a href="https://github.com/ozamasa/qreki#readme">計算の基準と検証範囲</a></footer>
+<script>
+const query=document.querySelector('#query'), sections=[...document.querySelectorAll('section')];
+function filter(){
+ const text=query.value.trim().toLowerCase();
+ let n=0;
+ for(const s of sections){
+  let visible=false;
+  for(const a of s.querySelectorAll('article')){
+   a.hidden=!a.textContent.toLowerCase().includes(text);
+   if(!a.hidden){visible=true;n++}
+  }
+  s.hidden=!visible;
+ }
+ document.querySelector('#count').textContent=n ? n+'項目' : '該当なし。別の語で検索してください。';
+}
+query.addEventListener('input',filter);
+document.querySelectorAll('aside a').forEach(a=>a.addEventListener('click',()=>{query.value='';filter()}));
+</script>
+</body></html>

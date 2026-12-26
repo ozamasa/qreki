@@ -3,6 +3,7 @@
 module Qreki
   # Approximate TT - UT in seconds. Espenak/Meeus polynomial segments.
   # https://eclipse.gsfc.nasa.gov/SEhelp/deltatpoly2004.html
+  # @private
   module Astronomy
     module_function
 

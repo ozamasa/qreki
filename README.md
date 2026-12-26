@@ -8,6 +8,8 @@ Qreki converts between Gregorian dates and Japanese lunisolar dates.
 旧暦からの逆変換とコマンドライン機能は 0.1.0 で追加しました。
 0.2.0 では、旧暦の年・月の取得と、LunarDate による日付演算に対応しました。
 
+[APIリファレンス](https://ozamasa.github.io/qreki/api/) では、各メソッドの引数、戻り値、例外、使用例を日本語で検索できます。
+
 ## ブラウザで試す
 
 [月とこよみを開く](https://ozamasa.github.io/qreki/) · [Rubyで試す](https://ozamasa.github.io/qreki/#lab)
@@ -236,6 +238,13 @@ qreki --lunar 2033-11-01 --leap    # 2033-12-22
 二十四節気は `ruby spec/reference/naoj.rb terms` で再取得できます。
 `ruby -Ilib benchmark/calendar.rb` で一括計算と逆変換の時間を測定できます。
 `gem install when_exe -v 0.5.0` の後、`ruby -Ilib spec/reference/survey.rb 1900 2099` で差分一覧を出力できます。
+
+### APIリファレンス
+
+Ruby 3.4 で `gem install yard -v 0.9.47` を実行し、リポジトリのルートから
+`ruby script/api.rb` を実行すると、公開APIとコメントを照合して `doc/api/index.html` を生成します。
+公開用の使用例は生成時に実行されます。CI の documentation ジョブでも同じ検査を行います。
+GitHub Pages では gh-pages ブランチの `api/index.html` に生成結果を配置します。
 
 ## Contributing
 

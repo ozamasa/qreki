@@ -38,3 +38,14 @@ jobs:
         run: |
           pwsh -NoProfile -File spec/reference/dotnet.ps1 > "$RUNNER_TEMP/dotnet.txt"
           ruby -Ilib spec/reference/compare.rb "$RUNNER_TEMP/dotnet.txt"
+
+  documentation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+      - run: gem install yard -v 0.9.47 --no-document
+      - name: Check public API documentation and run examples
+        run: ruby script/api.rb

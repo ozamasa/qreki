@@ -11,6 +11,7 @@ Gem::Specification.new do |spec|
   spec.description   = "Convert dates to the Japanese lunisolar calendar and calculate rokuyou, solar terms and equinoxes."
   spec.summary       = "Japanese lunisolar calendar (旧暦), rokuyou and solar terms"
   spec.homepage      = "https://github.com/ozamasa/qreki"
+  spec.metadata["documentation_uri"] = "https://ozamasa.github.io/qreki/api/"
   spec.license       = "MIT"
 
   spec.required_ruby_version = ">= 3.3"

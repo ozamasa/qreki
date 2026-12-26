@@ -8,14 +8,61 @@ require "qreki/astronomy"
 #     http://www.vector.co.jp/soft/dos/personal/se016093.html
 # =========================================================================
 
+
+# 日本標準時を基準に新暦と旧暦を変換し、暦の情報を求めます。
 module Qreki
 
+  # 春分・秋分の近似計算で得た新暦の年月日を保持します。
   class Srk
-    attr_accessor :year, :month, :day
+    # 新暦の年を返します。
+    # @return [Integer] 新暦の年
+    # @example
+    #   Qreki.shunbun(2026).year
+    attr_accessor :year
+    # 新暦の月番号を返します。
+    # @return [Integer] 新暦の月番号
+    # @example
+    #   Qreki.shunbun(2026).month
+    attr_accessor :month
+    # 新暦の日を返します。
+    # @return [Integer] 新暦の日
+    # @example
+    #   Qreki.shunbun(2026).day
+    attr_accessor :day
   end
 
+  # 新暦から変換した旧暦の年月日と六曜・節気を保持します。
   class Qrk
-    attr_accessor :year, :uruu, :month, :day, :rokuyou, :sekki
+    # 旧暦の年を返します。
+    # @return [Integer] 旧暦の年
+    # @example
+    #   Qreki.calc(2033, 12, 22).year
+    attr_accessor :year
+    # 閏月の判定を返します。
+    # @return [Boolean] 閏月の判定
+    # @example
+    #   Qreki.calc(2033, 12, 22).uruu
+    attr_accessor :uruu
+    # 旧暦の月番号を返します。
+    # @return [Integer] 旧暦の月番号
+    # @example
+    #   Qreki.calc(2033, 12, 22).month
+    attr_accessor :month
+    # 旧暦の日を返します。
+    # @return [Integer] 旧暦の日
+    # @example
+    #   Qreki.calc(2033, 12, 22).day
+    attr_accessor :day
+    # 六曜を返します。
+    # @return [String] 六曜
+    # @example
+    #   Qreki.calc(2033, 12, 22).rokuyou
+    attr_accessor :rokuyou
+    # 二十四節気の名前。該当しない日は空文字を返します。
+    # @return [String] 二十四節気の名前。該当しない日は空文字
+    # @example
+    #   Qreki.calc(2033, 12, 22).sekki
+    attr_accessor :sekki
   end
 
   RAD_PER_DEGREE = Math::PI / 180.0  # Pi
@@ -34,15 +81,34 @@ module Qreki
   #    q.rokuyou : 六曜
   #    q.sekki : 二十四節気
   #=========================================================================
+
+  # 新暦の年月日を旧暦に変換します。六曜や節気も取得できます。
+  # @param year [Integer] 新暦年
+  # @param month [Integer] 月（1〜12）
+  # @param day [Integer] 日
+  # @param algorithm [Symbol] :precise は時刻と黄経を補正、:original は0.2.1互換。
+  # @return [Qreki::Qrk] 新暦の年月日を旧暦に変換します。六曜や節気も取得できます。
+  # @raise [ArgumentError] 未対応の計算方式を指定した場合。
+  # @raise [Date::Error] 新暦に存在しない日付の場合。
+  # @example
+  #   Qreki.calc(2033, 12, 22).uruu
   def self.calc(year, month, day, algorithm: :precise)
     calc_from_date(Date.new(year, month, day), algorithm: algorithm)
   end
 
+  # 新暦の Date から旧暦と暦注を求めます。
+  # @param tm [Date] 新暦の日付
+  # @param algorithm [Symbol] :precise は時刻と黄経を補正、:original は0.2.1互換。
+  # @return [Qreki::Qrk] 新暦の Date から旧暦と暦注を求めます。
+  # @raise [ArgumentError] 未対応の計算方式を指定した場合。
+  # @example
+  #   Qreki.calc_from_date(Date.new(2026, 2, 17)).month_name
   def self.calc_from_date(tm, algorithm: :precise)
     array = calc_kyureki(tm.year, tm.month, tm.day, algorithm: algorithm)
     record_for(tm, array, algorithm: algorithm)
   end
 
+  # @private
   def self.record_for(tm, array, algorithm: :precise)
     qreki = Qrk.new
     qreki.year    = array[0]
@@ -68,6 +134,16 @@ module Qreki
   #    this.month : 旧暦月
   #    this.day  : 旧暦日
   # =========================================================================
+
+  # 新暦から旧暦の年、閏月フラグ、月、日の順に返します。
+  # @param year [Integer] 新暦年
+  # @param mon [Integer] 新暦月（1〜12）
+  # @param day [Integer] 日
+  # @param algorithm [Symbol] :precise は時刻と黄経を補正、:original は0.2.1互換。
+  # @return [Array] 新暦から旧暦の年、閏月フラグ、月、日の順に返します。
+  # @raise [ArgumentError] 未対応の計算方式を指定した場合。
+  # @example
+  #   Qreki.calc_kyureki(2033, 12, 22)
   def self.calc_kyureki(year, mon, day, algorithm: :precise)
     check_algorithm(algorithm)
 
@@ -221,10 +297,20 @@ module Qreki
   #  ※ 引数、戻り値ともユリウス日で表し、時分秒は日の小数で表す。
   #     :original は時刻補正なし。:precise は Astronomy で力学時に補正。
   # =========================================================================
+
+  # 指定時刻の直前に太陽黄経が指定の刻みを通過した時刻を求めます。
+  # @param tm [Numeric] 日本時間のユリウス日（このライブラリでは午前0時が整数）
+  # @param longitude [Numeric] 太陽黄経の刻み（度）。節気は15、中気は30、二分二至は90。
+  # @param algorithm [Symbol] :precise は時刻と黄経を補正、:original は0.2.1互換。
+  # @return [Float] 指定時刻の直前に太陽黄経が指定の刻みを通過した時刻を求めます。
+  # @raise [ArgumentError] 未対応の計算方式を指定した場合。
+  # @example
+  #   Qreki.calc_chu(Qreki.ymdt2jd(2026, 3, 22, 0, 0, 0), 30)
   def self.calc_chu(tm, longitude, algorithm: :precise)
     chu_with_longitude(tm, longitude, algorithm: algorithm).first
   end
 
+  # @private
   def self.chu_with_longitude(tm, longitude, algorithm: :precise)
     check_algorithm(algorithm)
     # -----------------------------------------------------------------------
@@ -307,6 +393,14 @@ module Qreki
   #  ※ 引数、戻り値ともJSTユリウス日で表し、時分秒は日の小数で表す。
   #     :original は時刻補正なし。:precise は Astronomy で力学時に補正。
   # =========================================================================
+
+  # 指定時刻の直前の朔を推算し、日本時間のユリウス日で返します。
+  # @param tm [Numeric] 日本時間のユリウス日（このライブラリでは午前0時が整数）
+  # @param algorithm [Symbol] :precise は時刻と黄経を補正、:original は0.2.1互換。
+  # @return [Float] 指定時刻の直前の朔を推算し、日本時間のユリウス日で返します。
+  # @raise [ArgumentError] 未対応の計算方式を指定した場合。
+  # @example
+  #   Qreki.calc_saku(Qreki.ymdt2jd(2026, 2, 18, 0, 0, 0))
   def self.calc_saku(tm, algorithm: :precise)
     check_algorithm(algorithm)
     return FEB_2017_SAKU if tm >= FEB_2017_SAKU && tm < FEB_2017_MIDNIGHT + 1
@@ -411,6 +505,7 @@ module Qreki
   # The approximation crosses midnight (00:00:35 JST). Use NAOJ's published
   # minute for this conjunction only, including the independent moon-age solver.
   # https://eco.mtk.nao.ac.jp/koyomi/yoko/2017/rekiyou173.html
+  # @private
   def self.corrected_saku(instant)
     return instant unless (instant - FEB_2017_SAKU).abs < 0.01
 
@@ -421,6 +516,12 @@ module Qreki
   # =========================================================================
   #  角度の正規化を行う。すなわち引数の範囲を ０≦θ＜３６０ にする。
   # =========================================================================
+
+  # 角度を0度以上360度未満に正規化します。
+  # @param angle [Numeric] 角度（度）
+  # @return [Numeric] 角度を0度以上360度未満に正規化します。
+  # @example
+  #   Qreki.normalization_angle(-15.0)
   def self.normalization_angle(angle)
     if angle >= 0.0
       return         angle - 360.0 * ( angle / 360.0 ).to_i
@@ -432,6 +533,12 @@ module Qreki
   # =========================================================================
   #  太陽の黄経 λsun(t) を計算する（t は力学時）
   # =========================================================================
+
+  # 太陽の黄経を度単位で近似します。
+  # @param t [Numeric] J2000.0 からのユリウス世紀数（力学時）
+  # @return [Float] 太陽の黄経を度単位で近似します。
+  # @example
+  #   Qreki.longitude_sun(0.0)
   def self.longitude_sun(t)
     # -----------------------------------------------------------------------
     #  摂動項の計算
@@ -466,6 +573,12 @@ module Qreki
   # =========================================================================
   #  月の黄経 λmoon(t) を計算する（t は力学時）
   # =========================================================================
+
+  # 月の黄経を度単位で近似します。
+  # @param t [Numeric] J2000.0 からのユリウス世紀数（力学時）
+  # @return [Float] 月の黄経を度単位で近似します。
+  # @example
+  #   Qreki.longitude_moon(0.0)
   def self.longitude_moon(t)
     # -----------------------------------------------------------------------
     #  摂動項の計算
@@ -548,6 +661,17 @@ module Qreki
   # ※ この関数では、グレゴリオ暦法による年月日から求めるものである。
   #    （ユリウス暦法による年月日から求める場合には使用できない。）
   #=========================================================================
+
+  # 新暦の日時を内部日数に変換します。午前0時を整数とし、時差は加えません。
+  # @param year [Integer] 新暦年
+  # @param mon [Integer] 新暦月（1〜12）
+  # @param day [Integer] 日
+  # @param hour [Integer] 時（0〜23）
+  # @param min [Integer] 分（0〜59）
+  # @param sec [Numeric] 秒（0以上60未満）
+  # @return [Float] 新暦の日時を内部日数に変換します。午前0時を整数とし、時差は加えません。
+  # @example
+  #   Qreki.ymdt2jd(2026, 2, 17, 12, 0, 0)
   def self.ymdt2jd(year, mon, day, hour, min, sec)
     if mon < 3
       year -= 1
@@ -581,6 +705,12 @@ module Qreki
   # ※ この関数で求めた年月日は、グレゴリオ暦法によって表されている。
   #
   #=========================================================================
+
+  # 内部日数から年、月、日、時、分、秒の順に返します。
+  # @param jd [Numeric] ymdt2jd と同じ基準の日数
+  # @return [Array<Numeric>] 内部日数から年、月、日、時、分、秒の順に返します。
+  # @example
+  #   Qreki.jd2ymdt(Qreki.ymdt2jd(2026, 2, 17, 12, 0, 0))
   def self.jd2ymdt(jd)
     time = []
 
@@ -620,11 +750,21 @@ module Qreki
   # 引数　 .... 計算対象となる年月日　$year $mon $day
   # 戻り値 .... 六曜  (大安 赤口 先勝 友引 先負 仏滅)
   #=========================================================================
+
+  # 新暦の日付に対応する六曜を返します。
+  # @param year [Integer] 新暦年
+  # @param mon [Integer] 新暦月（1〜12）
+  # @param day [Integer] 日
+  # @return [String] 新暦の日付に対応する六曜を返します。
+  # @raise [Date::Error] 新暦に存在しない日付の場合。
+  # @example
+  #   Qreki.rokuyou(2026, 2, 17)
   def self.rokuyou(year, mon, day)
     _, _, month, day = calc_kyureki(year, mon, day)
     rokuyou_for(month, day)
   end
 
+  # @private
   def self.rokuyou_for(month, day)
     ROKUYOU[(month + day) % 6].dup
   end
@@ -636,6 +776,17 @@ module Qreki
   # 引数　 .... 計算対象となる年月日　$year $mon $day
   # 戻り値 .... ２４節気の名称
   #=========================================================================
+
+  # その日に始まる二十四節気の名前を返します。該当しない日は空文字です。
+  # @param year [Integer] 新暦年
+  # @param mon [Integer] 新暦月（1〜12）
+  # @param day [Integer] 日
+  # @param algorithm [Symbol] :precise は時刻と黄経を補正、:original は0.2.1互換。
+  # @return [String] その日に始まる二十四節気の名前を返します。該当しない日は空文字です。
+  # @raise [ArgumentError] 未対応の計算方式を指定した場合。
+  # @raise [Date::Error] 新暦に存在しない日付の場合。
+  # @example
+  #   Qreki.sekki(2026, 2, 4)
   def self.sekki(year, mon, day, algorithm: :precise)
     check_algorithm(algorithm)
     date = Date.new(year, mon, day)
@@ -644,6 +795,11 @@ module Qreki
     today == tomorrow ? "" : TERMS[tomorrow].dup
   end
 
+  # 春分の日を年に基づく近似式で求めます。祝日の判定には使えません。
+  # @param year [Integer] 新暦年
+  # @return [Qreki::Srk] 春分の日を年に基づく近似式で求めます。祝日の判定には使えません。
+  # @example
+  #   Qreki.shunbun(2026).day
   def self.shunbun(year)
     day = (20.8431 + 0.242194 * ( year - 1980 ) - ( year - 1980 ) / 4).to_i
 
@@ -654,6 +810,11 @@ module Qreki
     sreki
   end
 
+  # 秋分の日を年に基づく近似式で求めます。祝日の判定には使えません。
+  # @param year [Integer] 新暦年
+  # @return [Qreki::Srk] 秋分の日を年に基づく近似式で求めます。祝日の判定には使えません。
+  # @example
+  #   Qreki.shuubun(2026).day
   def self.shuubun(year)
     day = (23.2488 + 0.242194 * ( year - 1980 ) - ( year - 1980 ) / 4).to_i
 
@@ -664,6 +825,7 @@ module Qreki
     sreki
   end
 
+  # @private
   def self.check_algorithm(algorithm)
     return if algorithm == :precise || algorithm == :original
 
