@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>qreki 0.3.0 APIリファレンス ｜ 月とこよみ</title>
+<title>qreki 0.3.1 APIリファレンス ｜ 月とこよみ</title>
 <meta name="description" content="Rubyで旧暦を扱うqrekiの使い方。新暦と旧暦の変換、閏月、日付の演算、繰り返しの指定を実行例で調べられます。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='17' fill='%23163947'/%3E%3Cpath d='M23 5A13 13 0 1 0 31 22A14 14 0 0 1 23 5' fill='%23f6cf83'/%3E%3C/svg%3E">
 <style>
@@ -20,7 +20,7 @@ section{margin-bottom:40px;scroll-margin-top:15px}article{border-top:1px solid #
 <header id="top"><a href="../">月とこよみ</a><nav><a href="../#lab">Rubyで試す</a><a href="https://github.com/ozamasa/qreki">GitHub</a><a href="https://rubygems.org/gems/qreki">RubyGems</a></nav></header>
 <main>
 <h1>qreki APIリファレンス</h1>
-<small>v0.3.0　／　Ruby 3.3 以上　／　日本標準時</small>
+<small>v0.3.1　／　Ruby 3.3 以上　／　日本標準時</small>
 <p>たとえば、旧暦の8月15日が新暦のいつになるかを調べるには、次のように書きます。</p>
 <pre>require "qreki"
 puts Qreki.to_date(2026, 8, 15)  <span># =&gt; 2026-09-25</span></pre>
@@ -66,7 +66,7 @@ puts Qreki.to_date(2026, 8, 15)  <span># =&gt; 2026-09-25</span></pre>
 <dd><code>day　Integer</code> 日</dd>
 
 <dt>引数</dt>
-<dd><code>algorithm　Symbol</code> :precise は時刻と黄経を補正、:original は0.2.1互換。</dd>
+<dd><code>algorithm　Symbol</code> :precise は時刻と黄経を補正、:original は従来の天文近似式を使用。</dd>
 
 <dt>戻り値</dt>
 <dd><code>Qreki::Qrk</code> </dd>
@@ -93,7 +93,7 @@ puts Qreki.to_date(2026, 8, 15)  <span># =&gt; 2026-09-25</span></pre>
 <dd><code>tm　Date</code> 新暦の日付</dd>
 
 <dt>引数</dt>
-<dd><code>algorithm　Symbol</code> :precise は時刻と黄経を補正、:original は0.2.1互換。</dd>
+<dd><code>algorithm　Symbol</code> :precise は時刻と黄経を補正、:original は従来の天文近似式を使用。</dd>
 
 <dt>戻り値</dt>
 <dd><code>Qreki::Qrk</code> </dd>
@@ -405,7 +405,7 @@ puts Qreki.to_date(2026, 8, 15)  <span># =&gt; 2026-09-25</span></pre>
 <dd><code>day　Integer</code> 日</dd>
 
 <dt>引数</dt>
-<dd><code>algorithm　Symbol</code> :precise は時刻と黄経を補正、:original は0.2.1互換。</dd>
+<dd><code>algorithm　Symbol</code> :precise は時刻と黄経を補正、:original は従来の天文近似式を使用。</dd>
 
 <dt>戻り値</dt>
 <dd><code>String</code> </dd>
@@ -1526,17 +1526,17 @@ puts Qreki.to_date(2026, 8, 15)  <span># =&gt; 2026-09-25</span></pre>
 
 <article id="Qreki_3a_3aLunarMonth_23rule">
 <h3><a href="#Qreki_3a_3aLunarMonth_23rule">Qreki::LunarMonth#rule</a></h3>
-<p>2033年の特例は :leap_november_2033、それ以外の閏月は :no_chuki、通常月は :regular です。</p>
+<p>冬至を基準とする置閏規則で、この月が通常月と閏月のどちらに決まったかを返します。</p>
 
 
 <dl>
 
 <dt>戻り値</dt>
-<dd><code>Symbol</code> </dd>
+<dd><code>Symbol</code> 閏月は :no_chuki、通常月は :regular です。</dd>
 
 </dl>
 <pre>Qreki.lunar_month(2033, 11, uruu: true).rule
-<span># =&gt; :leap_november_2033</span></pre>
+<span># =&gt; :no_chuki</span></pre>
 </article>
 
 <article id="Qreki_3a_3aLunarMonth_23saku">
@@ -1781,7 +1781,7 @@ puts Qreki.to_date(2026, 8, 15)  <span># =&gt; 2026-09-25</span></pre>
 <dd><code>longitude　Numeric</code> 太陽黄経の刻み（度）。節気は15、中気は30、二分二至は90。</dd>
 
 <dt>引数</dt>
-<dd><code>algorithm　Symbol</code> :precise は時刻と黄経を補正、:original は0.2.1互換。</dd>
+<dd><code>algorithm　Symbol</code> :precise は時刻と黄経を補正、:original は従来の天文近似式を使用。</dd>
 
 <dt>戻り値</dt>
 <dd><code>Float</code> </dd>
@@ -1811,7 +1811,7 @@ puts Qreki.to_date(2026, 8, 15)  <span># =&gt; 2026-09-25</span></pre>
 <dd><code>day　Integer</code> 日</dd>
 
 <dt>引数</dt>
-<dd><code>algorithm　Symbol</code> :precise は時刻と黄経を補正、:original は0.2.1互換。</dd>
+<dd><code>algorithm　Symbol</code> :precise は時刻と黄経を補正、:original は従来の天文近似式を使用。</dd>
 
 <dt>戻り値</dt>
 <dd><code>Array</code> </dd>
@@ -1835,7 +1835,7 @@ puts Qreki.to_date(2026, 8, 15)  <span># =&gt; 2026-09-25</span></pre>
 <dd><code>tm　Numeric</code> 日本時間のユリウス日（このライブラリでは午前0時が整数）</dd>
 
 <dt>引数</dt>
-<dd><code>algorithm　Symbol</code> :precise は時刻と黄経を補正、:original は0.2.1互換。</dd>
+<dd><code>algorithm　Symbol</code> :precise は時刻と黄経を補正、:original は従来の天文近似式を使用。</dd>
 
 <dt>戻り値</dt>
 <dd><code>Float</code> </dd>
@@ -1956,7 +1956,7 @@ puts Qreki.to_date(2026, 8, 15)  <span># =&gt; 2026-09-25</span></pre>
 <a href="#top">ページ上部へ ↑</a></section>
 
 </div></div></main>
-<footer>qreki 0.3.0 のYARDコメントから生成。天文計算は近似値です。<a href="https://github.com/ozamasa/qreki#readme">計算の基準と検証範囲</a></footer>
+<footer>qreki 0.3.1 のYARDコメントから生成。天文計算は近似値です。<a href="https://github.com/ozamasa/qreki#readme">計算の基準と検証範囲</a></footer>
 <script>
 const query=document.querySelector('#query'), sections=[...document.querySelectorAll('section')];
 function filter(){
