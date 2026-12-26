@@ -50,7 +50,7 @@ header,nav,.row,.tools,.chips,.brand,.legend{display:flex;align-items:center;gap
 <div class="tools"><select id="fy" aria-label="旧暦年"></select><select id="fm" aria-label="旧暦月"></select><select id="fd" aria-label="旧暦日"></select><label><input id="fl" type="checkbox"> 閏月</label><button id="use">選択日の旧暦を使う</button><button class="primary" id="jump">この年の日付へ</button><button id="all">まとめて保存</button></div><div id="matches" class="matches" aria-live="polite"></div><p id="message" class="muted"></p></section>
 <section class="box wide" id="lab">
 <div class="row"><h2>Rubyで試す</h2><input type="date" id="labdate" aria-label="Rubyの例で使う日付" min="1990-01-01" max="2040-12-31"></div>
-<p class="muted">月の暦と連動しています。日付や例を変えるとコードを入れ替えて実行します。年を指定した2つの例は日付にかかわらず同じ結果になります。編集後は「実行」か ⌘ / Ctrl ＋ Enter で試せます。</p>
+<p class="muted"><a href="api/index.html" style="color:inherit">APIリファレンス（0.3.0）</a>　この実行欄は0.2.1です。月の暦と連動しています。日付や例を変えるとコードを入れ替えて実行します。年を指定した2つの例は日付にかかわらず同じ結果になります。編集後は「実行」か ⌘ / Ctrl ＋ Enter で試せます。</p>
 <div class="tools" id="samples"></div>
 <div class="workspace"><article><div class="row"><b>Ruby</b><div><button id="reset">例に戻す</button> <button id="run" disabled>▶ 実行</button></div></div>
 <textarea id="editor" spellcheck="false" aria-label="Ruby コード"></textarea></article>
@@ -58,7 +58,7 @@ header,nav,.row,.tools,.chips,.brand,.legend{display:flex;align-items:center;gap
 <p class="muted"><span id="version"></span>　qreki 0.2.1 読み込み済み。信頼できるコードだけを実行してください。10秒で自動停止します。</p>
 </section>
 <details class="box wide" id="ruby" open><summary>選択日の Ruby コードと CLI</summary><p class="muted">Ruby 3.3 以上で実行できます。日付を変えると例も更新されます。</p><pre id="shell"></pre><pre id="code"></pre></details>
-<footer>qreki 0.2.1 で計算した1990〜2040年の新暦を収録。日本標準時の近似値で、深夜の現象は日付がずれることがあります。月齢は正午、月の絵は月齢から描いた目安です。年干支は立春、月干支は節入りで変わります。2033年は閏11月案を採用しています。予定は終日イベント（.ics）として保存します。<div class="links"><a href="https://github.com/ozamasa/qreki/tree/v0.2.1">GitHub</a><a href="https://rubygems.org/gems/qreki/versions/0.2.1">RubyGems</a><a href="https://eco.mtk.nao.ac.jp/koyomi/wiki/C2C0B1A2C2C0CDDBCEF12F2033C7AFCCE4C2EA.html">旧暦2033年問題</a></div><details><summary style="font-size:13px">Ruby.wasm・qreki ライセンス</summary><pre>MIT License
+<footer>qreki 0.2.1 で計算した1990〜2040年の新暦を収録。日本標準時の近似値で、深夜の現象は日付がずれることがあります。月齢は正午、月の絵は月齢から描いた目安です。年干支は立春、月干支は節入りで変わります。2033年は閏11月案を採用しています。予定は終日イベント（.ics）として保存します。<div class="links"><a href="api/index.html">APIリファレンス</a><a href="https://github.com/ozamasa/qreki/tree/v0.2.1">GitHub</a><a href="https://rubygems.org/gems/qreki/versions/0.2.1">RubyGems</a><a href="https://eco.mtk.nao.ac.jp/koyomi/wiki/C2C0B1A2C2C0CDDBCEF12F2033C7AFCCE4C2EA.html">旧暦2033年問題</a></div><details><summary style="font-size:13px">Ruby.wasm・qreki ライセンス</summary><pre>MIT License
 
 Copyright (c) 2022 Yuta Saito
 

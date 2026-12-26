@@ -1,0 +1,1978 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>qreki 0.3.0 APIリファレンス ｜ 月とこよみ</title>
+<meta name="description" content="Rubyで旧暦を扱うqrekiの使い方。新暦と旧暦の変換、閏月、日付の演算、繰り返しの指定を実行例で調べられます。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='17' fill='%23163947'/%3E%3Cpath d='M23 5A13 13 0 1 0 31 22A14 14 0 0 1 23 5' fill='%23f6cf83'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}body{background:#f7f6f0;color:#172e39;font:16px/1.8 system-ui,sans-serif;margin:0}
+main,header,footer{width:min(1120px,92%);margin:auto}header,nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px}header,footer{padding:18px 0;border-bottom:1px solid #cdd9d2}
+a{color:#11645d;text-underline-offset:4px}a:hover{color:#894518}header>a,h1,h2{font-family:"Yu Mincho",serif;color:#172e39}header>a{font-size:21px;text-decoration:none}h1{font-size:clamp(25px,4vw,40px);line-height:1.4;margin:32px 0 12px}
+h2{margin:0;font-size:24px}h3,p{margin:8px 0}small,footer{font-size:14px;color:#516768}code,pre,h3{font-family:Menlo,Consolas,monospace;overflow-wrap:anywhere;white-space:pre-wrap}code{font-size:.94em}pre{background:#173648;color:#ffe2a5;padding:14px 18px;border-radius:10px;font-size:14px;line-height:1.65}pre span{color:#cfebe7}
+.layout{display:grid;grid-template-columns:235px minmax(0,1fr);gap:40px;margin-top:28px}aside{position:sticky;top:12px;align-self:start}input{font:inherit;width:100%;padding:7px 10px;border:1px solid #99aca4;border-radius:7px}aside a{display:block;padding:5px 0;font-size:14px}aside small{display:block;margin:5px 0 12px}
+section{margin-bottom:40px;scroll-margin-top:15px}article{border-top:1px solid #c4d1cd;padding:12px 0 18px;scroll-margin-top:12px}article:target{border-top:3px solid #ba7728}h3{font-size:17px;line-height:1.55}h3 a{text-decoration:none}h3 a:hover{text-decoration:underline}dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 15px;font-size:14px}dt{font-weight:600}dd{margin:0;overflow-wrap:anywhere}dd code{color:#085e59}button{cursor:pointer;font:inherit}footer{padding-bottom:42px}
+@media(max-width:760px){.layout{display:block}aside{position:static;margin-bottom:18px}aside a{display:inline-block;margin-right:14px}h3{font-size:15px}pre{font-size:13px}dl{gap:5px 9px}header{gap:6px}nav{font-size:13px}}
+</style>
+</head>
+<body>
+<header id="top"><a href="../">月とこよみ</a><nav><a href="../#lab">Rubyで試す</a><a href="https://github.com/ozamasa/qreki">GitHub</a><a href="https://rubygems.org/gems/qreki">RubyGems</a></nav></header>
+<main>
+<h1>qreki APIリファレンス</h1>
+<small>v0.3.0　／　Ruby 3.3 以上　／　日本標準時</small>
+<p>たとえば、旧暦の8月15日が新暦のいつになるかを調べるには、次のように書きます。</p>
+<pre>require "qreki"
+puts Qreki.to_date(2026, 8, 15)  <span># =&gt; 2026-09-25</span></pre>
+<p>以下の例では <code>require "qreki"</code> を省略しています。<code>.</code> はクラスやモジュールのメソッド、<code>#</code> はインスタンスのメソッドです。</p>
+<div class="layout">
+<aside><label for="query">APIを検索</label><input id="query" type="search" placeholder="例　月齢、next_month"><small id="count" aria-live="polite">全98項目</small>
+
+<a href="#Qreki">Qreki</a>
+
+<a href="#Qreki_3a_3aLunarDate">LunarDate</a>
+
+<a href="#Qreki_3a_3aLunarYear">LunarYear</a>
+
+<a href="#Qreki_3a_3aLunarMonth">LunarMonth</a>
+
+<a href="#Qreki_3a_3aQrk">Qrk</a>
+
+<a href="#Qreki_3a_3aSrk">Srk</a>
+
+<a href="#_e5_a4_a9_e6_96_87_e8_a8_88_e7_ae_97">天文計算</a>
+
+<a href="#top">ページ上部へ ↑</a></aside>
+<div>
+
+<section id="Qreki">
+<h2>Qreki</h2>
+<p>日本標準時を基準に新暦と旧暦を変換し、暦の情報を求めます。</p>
+
+<article id="Qreki_2ecalc">
+<h3><a href="#Qreki_2ecalc">Qreki.calc(year, month, day, algorithm: :precise)</a></h3>
+<p>新暦の年月日を旧暦に変換します。六曜や節気も取得できます。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>year　Integer</code> 新暦年</dd>
+
+<dt>引数</dt>
+<dd><code>month　Integer</code> 月（1〜12）</dd>
+
+<dt>引数</dt>
+<dd><code>day　Integer</code> 日</dd>
+
+<dt>引数</dt>
+<dd><code>algorithm　Symbol</code> :precise は時刻と黄経を補正、:original は0.2.1互換。</dd>
+
+<dt>戻り値</dt>
+<dd><code>Qreki::Qrk</code> </dd>
+
+<dt>例外</dt>
+<dd><code>ArgumentError</code> 未対応の計算方式を指定した場合。</dd>
+
+<dt>例外</dt>
+<dd><code>Date::Error</code> 新暦に存在しない日付の場合。</dd>
+
+</dl>
+<pre>Qreki.calc(2033, 12, 22).uruu
+<span># =&gt; true</span></pre>
+</article>
+
+<article id="Qreki_2ecalc_from_date">
+<h3><a href="#Qreki_2ecalc_from_date">Qreki.calc_from_date(tm, algorithm: :precise)</a></h3>
+<p>新暦の Date から旧暦と暦注を求めます。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>tm　Date</code> 新暦の日付</dd>
+
+<dt>引数</dt>
+<dd><code>algorithm　Symbol</code> :precise は時刻と黄経を補正、:original は0.2.1互換。</dd>
+
+<dt>戻り値</dt>
+<dd><code>Qreki::Qrk</code> </dd>
+
+<dt>例外</dt>
+<dd><code>ArgumentError</code> 未対応の計算方式を指定した場合。</dd>
+
+</dl>
+<pre>Qreki.calc_from_date(Date.new(2026, 2, 17)).month_name
+<span># =&gt; &quot;睦月&quot;</span></pre>
+</article>
+
+<article id="Qreki_2ecalendar">
+<h3><a href="#Qreki_2ecalendar">Qreki.calendar(year, month = nil)</a></h3>
+<p>新暦の年月または一年間の各日と旧暦情報を対応付けます。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>year　Integer</code> 新暦年</dd>
+
+<dt>引数</dt>
+<dd><code>month　Integer / nil</code> 新暦月。省略すると一年分。</dd>
+
+<dt>戻り値</dt>
+<dd><code>Hash{Date =&gt; Qreki::Qrk}</code> </dd>
+
+<dt>例外</dt>
+<dd><code>ArgumentError</code> 月が範囲外の場合。</dd>
+
+</dl>
+<pre>Qreki.calendar(2026, 2).fetch(Date.new(2026, 2, 17)).day
+<span># =&gt; 1</span></pre>
+</article>
+
+<article id="Qreki_2eeto">
+<h3><a href="#Qreki_2eeto">Qreki.eto(date)</a></h3>
+<p>年・月・日の干支を :year、:month、:day で返します。年は立春、月は節入りで変わります。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>date　Date</code> 新暦の日付</dd>
+
+<dt>戻り値</dt>
+<dd><code>Hash{Symbol =&gt; String}</code> </dd>
+
+</dl>
+<pre>Qreki.eto(Date.new(2026, 2, 4))
+<span># =&gt; {:year =&gt; &quot;丙午&quot;, :month =&gt; &quot;庚寅&quot;, :day =&gt; &quot;己酉&quot;}</span></pre>
+</article>
+
+<article id="Qreki_2ekou">
+<h3><a href="#Qreki_2ekou">Qreki.kou(date)</a></h3>
+<p>指定日にあたる七十二候の名前を返します。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>date　Date</code> 新暦の日付</dd>
+
+<dt>戻り値</dt>
+<dd><code>String</code> </dd>
+
+</dl>
+<pre>Qreki.kou(Date.new(2026, 2, 4))
+<span># =&gt; &quot;東風解凍&quot;</span></pre>
+</article>
+
+<article id="Qreki_2elunar_month">
+<h3><a href="#Qreki_2elunar_month">Qreki.lunar_month(year, month, uruu: false)</a></h3>
+<p>通常月と閏月を区別して、旧暦のひと月を取得します。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>year　Integer</code> 旧暦年</dd>
+
+<dt>引数</dt>
+<dd><code>month　Integer</code> 月（1〜12）</dd>
+
+<dt>引数</dt>
+<dd><code>uruu　Boolean</code> 閏月なら true。通常月は false。</dd>
+
+<dt>戻り値</dt>
+<dd><code>Qreki::LunarMonth</code> </dd>
+
+<dt>例外</dt>
+<dd><code>ArgumentError</code> 対象の旧暦日付が存在しない場合。</dd>
+
+</dl>
+<pre>Qreki.lunar_month(2033, 11, uruu: true).days
+<span># =&gt; 29</span></pre>
+</article>
+
+<article id="Qreki_2elunar_year">
+<h3><a href="#Qreki_2elunar_year">Qreki.lunar_year(year)</a></h3>
+<p>旧暦年を指定し、閏月を含む月の一覧や年の日数を取得します。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>year　Integer</code> 旧暦年</dd>
+
+<dt>戻り値</dt>
+<dd><code>Qreki::LunarYear</code> </dd>
+
+<dt>例外</dt>
+<dd><code>RangeError</code> 月の並びに矛盾がある場合。</dd>
+
+</dl>
+<pre>Qreki.lunar_year(2033).days
+<span># =&gt; 384</span></pre>
+</article>
+
+<article id="Qreki_2emonthly">
+<h3><a href="#Qreki_2emonthly">Qreki.monthly(year, day:, missing_day: :skip, include_leap: true)</a></h3>
+<p>旧暦年の各月に指定した日を新暦で返します。閏月も含め、存在しない日は既定で除きます。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>year　Integer</code> 旧暦年</dd>
+
+<dt>引数</dt>
+<dd><code>day　Integer</code> 日</dd>
+
+<dt>引数</dt>
+<dd><code>missing_day　Symbol</code> 30日がないとき :skip は除外、:last_day は29日を使用。</dd>
+
+<dt>引数</dt>
+<dd><code>include_leap　Boolean</code> 閏月も含める場合は true。</dd>
+
+<dt>戻り値</dt>
+<dd><code>Array&lt;Date&gt;</code> </dd>
+
+<dt>例外</dt>
+<dd><code>ArgumentError</code> 月日、繰り返しの設定、または年の指定が不正な場合。</dd>
+
+</dl>
+<pre>Qreki.monthly(2033, day: 30, missing_day: :last_day)
+<span># =&gt; [2033-02-28, 2033-03-30, 2033-04-28, 2033-05-27, 2033-06-26, 2033-07-25, 2033-08-24, 2033-09-22, 2033-10-22, 2033-11-21, 2033-12-21, 2034-01-19, 2034-02-18]</span></pre>
+</article>
+
+<article id="Qreki_2emoon_age">
+<h3><a href="#Qreki_2emoon_age">Qreki.moon_age(date)</a></h3>
+<p>日本時間の正午の月齢を、直前の朔からの経過日数で返します。夕方以降に新月になる日は約29の場合があります。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>date　Date</code> 新暦の日付</dd>
+
+<dt>戻り値</dt>
+<dd><code>Float</code> </dd>
+
+</dl>
+<pre>Qreki.moon_age(Date.new(2017, 2, 27)).round(3)
+<span># =&gt; 0.501</span></pre>
+</article>
+
+<article id="Qreki_2emoon_phases">
+<h3><a href="#Qreki_2emoon_phases">Qreki.moon_phases(year, month = nil)</a></h3>
+<p>新暦の年または月に含まれる新月と満月の日を返します。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>year　Integer</code> 新暦年</dd>
+
+<dt>引数</dt>
+<dd><code>month　Integer / nil</code> 新暦月。省略すると一年分。</dd>
+
+<dt>戻り値</dt>
+<dd><code>Hash{Date =&gt; String}</code> </dd>
+
+<dt>例外</dt>
+<dd><code>ArgumentError</code> 月が範囲外の場合。</dd>
+
+</dl>
+<pre>Qreki.moon_phases(2017, 2)
+<span># =&gt; {2017-02-11 =&gt; &quot;満月&quot;, 2017-02-26 =&gt; &quot;新月&quot;}</span></pre>
+</article>
+
+<article id="Qreki_2enext_occurrence">
+<h3><a href="#Qreki_2enext_occurrence">Qreki.next_occurrence(month, day, after: Time.now.getlocal(&quot;+09:00&quot;).to_date, uruu: false, leap_month: :skip, missing_day: :skip, within: 100)</a></h3>
+<p>起点より後に初めて来る旧暦の指定日を探します。期間内に該当しなければ nil です。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>month　Integer</code> 月（1〜12）</dd>
+
+<dt>引数</dt>
+<dd><code>day　Integer</code> 日</dd>
+
+<dt>引数</dt>
+<dd><code>after　Date</code> この新暦日の翌日から検索。省略時は日本時間の今日。</dd>
+
+<dt>引数</dt>
+<dd><code>uruu　Boolean</code> 閏月なら true。通常月は false。</dd>
+
+<dt>引数</dt>
+<dd><code>leap_month　Symbol</code> 閏月がないとき :skip は除外、:regular は同じ番号の通常月を使用。</dd>
+
+<dt>引数</dt>
+<dd><code>missing_day　Symbol</code> 30日がないとき :skip は除外、:last_day は29日を使用。</dd>
+
+<dt>引数</dt>
+<dd><code>within　Integer</code> 起点を含む旧暦年から調べる年数。正の整数。</dd>
+
+<dt>戻り値</dt>
+<dd><code>Date / nil</code> </dd>
+
+<dt>例外</dt>
+<dd><code>ArgumentError</code> 月日、繰り返しの設定、または年の指定が不正な場合。 検索年数が正の整数でない場合。</dd>
+
+</dl>
+<pre>Qreki.next_occurrence(8, 15, after: Date.new(2026, 9, 25))
+<span># =&gt; 2027-09-15</span></pre>
+</article>
+
+<article id="Qreki_2eoccurrences">
+<h3><a href="#Qreki_2eoccurrences">Qreki.occurrences(month, day, years:, uruu: false, leap_month: :skip, missing_day: :skip)</a></h3>
+<p>複数の旧暦年にわたって同じ月日を探します。存在しない日は既定で除きます。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>month　Integer</code> 月（1〜12）</dd>
+
+<dt>引数</dt>
+<dd><code>day　Integer</code> 日</dd>
+
+<dt>引数</dt>
+<dd><code>years　Enumerable&lt;Integer&gt;</code> 対象の旧暦年。指定した順に調べます。</dd>
+
+<dt>引数</dt>
+<dd><code>uruu　Boolean</code> 閏月なら true。通常月は false。</dd>
+
+<dt>引数</dt>
+<dd><code>leap_month　Symbol</code> 閏月がないとき :skip は除外、:regular は同じ番号の通常月を使用。</dd>
+
+<dt>引数</dt>
+<dd><code>missing_day　Symbol</code> 30日がないとき :skip は除外、:last_day は29日を使用。</dd>
+
+<dt>戻り値</dt>
+<dd><code>Array&lt;Date&gt;</code> </dd>
+
+<dt>例外</dt>
+<dd><code>ArgumentError</code> 月日、繰り返しの設定、または年の指定が不正な場合。</dd>
+
+</dl>
+<pre>Qreki.occurrences(8, 15, years: 2026..2028)
+<span># =&gt; [2026-09-25, 2027-09-15, 2028-10-03]</span></pre>
+</article>
+
+<article id="Qreki_2erokuyou">
+<h3><a href="#Qreki_2erokuyou">Qreki.rokuyou(year, mon, day)</a></h3>
+<p>新暦の日付に対応する六曜を返します。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>year　Integer</code> 新暦年</dd>
+
+<dt>引数</dt>
+<dd><code>mon　Integer</code> 新暦月（1〜12）</dd>
+
+<dt>引数</dt>
+<dd><code>day　Integer</code> 日</dd>
+
+<dt>戻り値</dt>
+<dd><code>String</code> </dd>
+
+<dt>例外</dt>
+<dd><code>Date::Error</code> 新暦に存在しない日付の場合。</dd>
+
+</dl>
+<pre>Qreki.rokuyou(2026, 2, 17)
+<span># =&gt; &quot;先勝&quot;</span></pre>
+</article>
+
+<article id="Qreki_2esekki">
+<h3><a href="#Qreki_2esekki">Qreki.sekki(year, mon, day, algorithm: :precise)</a></h3>
+<p>その日に始まる二十四節気の名前を返します。該当しない日は空文字です。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>year　Integer</code> 新暦年</dd>
+
+<dt>引数</dt>
+<dd><code>mon　Integer</code> 新暦月（1〜12）</dd>
+
+<dt>引数</dt>
+<dd><code>day　Integer</code> 日</dd>
+
+<dt>引数</dt>
+<dd><code>algorithm　Symbol</code> :precise は時刻と黄経を補正、:original は0.2.1互換。</dd>
+
+<dt>戻り値</dt>
+<dd><code>String</code> </dd>
+
+<dt>例外</dt>
+<dd><code>ArgumentError</code> 未対応の計算方式を指定した場合。</dd>
+
+<dt>例外</dt>
+<dd><code>Date::Error</code> 新暦に存在しない日付の場合。</dd>
+
+</dl>
+<pre>Qreki.sekki(2026, 2, 4)
+<span># =&gt; &quot;立春&quot;</span></pre>
+</article>
+
+<article id="Qreki_2esekki_list">
+<h3><a href="#Qreki_2esekki_list">Qreki.sekki_list(year)</a></h3>
+<p>新暦年の二十四節気を日付順に返します。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>year　Integer</code> 新暦年</dd>
+
+<dt>戻り値</dt>
+<dd><code>Hash{Date =&gt; String}</code> </dd>
+
+</dl>
+<pre>Qreki.sekki_list(2026).key(&quot;立春&quot;)
+<span># =&gt; 2026-02-04</span></pre>
+</article>
+
+<article id="Qreki_2eshunbun">
+<h3><a href="#Qreki_2eshunbun">Qreki.shunbun(year)</a></h3>
+<p>春分の日を年に基づく近似式で求めます。祝日の判定には使えません。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>year　Integer</code> 新暦年</dd>
+
+<dt>戻り値</dt>
+<dd><code>Qreki::Srk</code> </dd>
+
+</dl>
+<pre>Qreki.shunbun(2026).day
+<span># =&gt; 20</span></pre>
+</article>
+
+<article id="Qreki_2eshuubun">
+<h3><a href="#Qreki_2eshuubun">Qreki.shuubun(year)</a></h3>
+<p>秋分の日を年に基づく近似式で求めます。祝日の判定には使えません。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>year　Integer</code> 新暦年</dd>
+
+<dt>戻り値</dt>
+<dd><code>Qreki::Srk</code> </dd>
+
+</dl>
+<pre>Qreki.shuubun(2026).day
+<span># =&gt; 23</span></pre>
+</article>
+
+<article id="Qreki_2eto_date">
+<h3><a href="#Qreki_2eto_date">Qreki.to_date(year, month, day, uruu: false)</a></h3>
+<p>閏月を区別して旧暦から新暦に変換します。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>year　Integer</code> 旧暦年</dd>
+
+<dt>引数</dt>
+<dd><code>month　Integer</code> 月（1〜12）</dd>
+
+<dt>引数</dt>
+<dd><code>day　Integer</code> 日</dd>
+
+<dt>引数</dt>
+<dd><code>uruu　Boolean</code> 閏月なら true。通常月は false。</dd>
+
+<dt>戻り値</dt>
+<dd><code>Date</code> </dd>
+
+<dt>例外</dt>
+<dd><code>ArgumentError</code> 対象の旧暦日付が存在しない場合。</dd>
+
+</dl>
+<pre>Qreki.to_date(2033, 11, 1, uruu: true)
+<span># =&gt; 2033-12-22</span></pre>
+</article>
+
+<article id="Qreki_2evalid_date_3f">
+<h3><a href="#Qreki_2evalid_date_3f">Qreki.valid_date?(year, month, day, uruu: false)</a></h3>
+<p>旧暦の年月日が存在するかを調べます。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>year　Integer</code> 旧暦年</dd>
+
+<dt>引数</dt>
+<dd><code>month　Integer</code> 月（1〜12）</dd>
+
+<dt>引数</dt>
+<dd><code>day　Integer</code> 日</dd>
+
+<dt>引数</dt>
+<dd><code>uruu　Boolean</code> 閏月なら true。通常月は false。</dd>
+
+<dt>戻り値</dt>
+<dd><code>Boolean</code> </dd>
+
+</dl>
+<pre>Qreki.valid_date?(2033, 11, 30, uruu: true)
+<span># =&gt; false</span></pre>
+</article>
+
+<article id="Qreki_2ezassetsu">
+<h3><a href="#Qreki_2ezassetsu">Qreki.zassetsu(year)</a></h3>
+<p>節分、彼岸入り、土用入りなどの雑節を新暦の日付順に返します。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>year　Integer</code> 新暦年</dd>
+
+<dt>戻り値</dt>
+<dd><code>Hash{Date =&gt; String}</code> </dd>
+
+</dl>
+<pre>Qreki.zassetsu(2026).key(&quot;節分&quot;)
+<span># =&gt; 2026-02-03</span></pre>
+</article>
+
+<a href="#top">ページ上部へ ↑</a></section>
+
+<section id="Qreki_3a_3aLunarDate">
+<h2>Qreki::LunarDate</h2>
+<p>旧暦の日付を表す変更不能な値です。新暦との相互変換、比較、日付演算に使います。</p>
+
+<article id="Qreki_3a_3aLunarDate_23initialize">
+<h3><a href="#Qreki_3a_3aLunarDate_23initialize">Qreki::LunarDate.new(year, month, day, uruu: false)</a></h3>
+<p>旧暦の日付を表す変更不能な値です。新暦との相互変換、比較、日付演算に使います。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>year　Integer</code> 旧暦年</dd>
+
+<dt>引数</dt>
+<dd><code>month　Integer</code> 月（1〜12）</dd>
+
+<dt>引数</dt>
+<dd><code>day　Integer</code> 日</dd>
+
+<dt>引数</dt>
+<dd><code>uruu　Boolean</code> 閏月なら true。通常月は false。</dd>
+
+<dt>戻り値</dt>
+<dd><code>Qreki::LunarDate</code> </dd>
+
+<dt>例外</dt>
+<dd><code>ArgumentError</code> 対象の旧暦日付が存在しない場合。</dd>
+
+</dl>
+<pre>Qreki::LunarDate.new(2033, 11, 30)
+<span># =&gt; 2033年11月30日</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarDate_23_2b">
+<h3><a href="#Qreki_3a_3aLunarDate_23_2b">Qreki::LunarDate#+(days)</a></h3>
+<p>整数日を加えた日付を返します。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>days　Integer</code> 加える日数。負数も指定可能。</dd>
+
+<dt>戻り値</dt>
+<dd><code>Qreki::LunarDate</code> </dd>
+
+<dt>例外</dt>
+<dd><code>TypeError</code> 未対応の型を渡した場合。</dd>
+
+</dl>
+<pre>Qreki::LunarDate.new(2033, 11, 30) + 7
+<span># =&gt; 2033年閏11月7日</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarDate_23_2d">
+<h3><a href="#Qreki_3a_3aLunarDate_23_2d">Qreki::LunarDate#-(other)</a></h3>
+<p>整数日を引くと日付、旧暦日付を引くと符号付きの差日数を返します。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>other　Integer / Qreki::LunarDate</code> 引く日数または日付</dd>
+
+<dt>戻り値</dt>
+<dd><code>Qreki::LunarDate / Integer</code> </dd>
+
+<dt>例外</dt>
+<dd><code>TypeError</code> 未対応の型を渡した場合。</dd>
+
+</dl>
+<pre>Qreki::LunarDate.new(2033, 11, 30) - 7
+<span># =&gt; 2033年11月23日</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarDate_23_3c_3c">
+<h3><a href="#Qreki_3a_3aLunarDate_23_3c_3c">Qreki::LunarDate#&lt;&lt;(n = 1)</a></h3>
+<p>指定した月数だけ戻します。閏月も数え、移動先に30日がなければ29日に合わせます。</p>
+<small>prev_month の別名</small>
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>n　Integer</code> 移動量。負数で逆方向に移動。</dd>
+
+<dt>戻り値</dt>
+<dd><code>Qreki::LunarDate</code> </dd>
+
+<dt>例外</dt>
+<dd><code>TypeError</code> 移動量が整数でない場合。</dd>
+
+</dl>
+<pre>Qreki::LunarDate.new(2033, 11, 30).prev_month(2)
+<span># =&gt; 2033年9月30日</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarDate_23_3c_3d_3e">
+<h3><a href="#Qreki_3a_3aLunarDate_23_3c_3d_3e">Qreki::LunarDate#&lt;=&gt;(other)</a></h3>
+<p>日付順に比較します。相手が旧暦日付以外なら nil です。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>other　Object</code> 比較する値</dd>
+
+<dt>戻り値</dt>
+<dd><code>Integer / nil</code> </dd>
+
+</dl>
+<pre>Qreki::LunarDate.new(2033, 11, 30).&lt;=&gt;(Qreki::LunarDate.today)</pre>
+</article>
+
+<article id="Qreki_3a_3aLunarDate_23_3e_3e">
+<h3><a href="#Qreki_3a_3aLunarDate_23_3e_3e">Qreki::LunarDate#&gt;&gt;(n = 1)</a></h3>
+<p>指定した月数だけ進めます。閏月も数え、移動先に30日がなければ29日に合わせます。</p>
+<small>next_month の別名</small>
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>n　Integer</code> 移動量。負数で逆方向に移動。</dd>
+
+<dt>戻り値</dt>
+<dd><code>Qreki::LunarDate</code> </dd>
+
+<dt>例外</dt>
+<dd><code>TypeError</code> 移動量が整数でない場合。</dd>
+
+</dl>
+<pre>Qreki::LunarDate.new(2033, 11, 30).next_month(2)
+<span># =&gt; 2033年12月30日</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarDate_23anniversary">
+<h3><a href="#Qreki_3a_3aLunarDate_23anniversary">Qreki::LunarDate#anniversary(target, leap_month: :regular, missing_day: :last_day)</a></h3>
+<p>指定した旧暦年の同じ月日を求めます。除外する設定に該当した場合は nil です。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>target　Integer</code> 移動先の旧暦年</dd>
+
+<dt>引数</dt>
+<dd><code>leap_month　Symbol</code> 閏月がないとき :skip は除外、:regular は同じ番号の通常月を使用。</dd>
+
+<dt>引数</dt>
+<dd><code>missing_day　Symbol</code> 30日がないとき :skip は除外、:last_day は29日を使用。</dd>
+
+<dt>戻り値</dt>
+<dd><code>Qreki::LunarDate / nil</code> </dd>
+
+<dt>例外</dt>
+<dd><code>ArgumentError</code> 月日、繰り返しの設定、または年の指定が不正な場合。</dd>
+
+</dl>
+<pre>Qreki::LunarDate.new(2033, 11, 30).anniversary(2034, missing_day: :skip)
+<span># =&gt; 2034年11月30日</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarDate_23beginning_of_month">
+<h3><a href="#Qreki_3a_3aLunarDate_23beginning_of_month">Qreki::LunarDate#beginning_of_month</a></h3>
+<p>この日が属する旧暦の月初を返します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Qreki::LunarDate</code> </dd>
+
+</dl>
+<pre>Qreki::LunarDate.new(2033, 11, 30).beginning_of_month
+<span># =&gt; 2033年11月1日</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarDate_23beginning_of_year">
+<h3><a href="#Qreki_3a_3aLunarDate_23beginning_of_year">Qreki::LunarDate#beginning_of_year</a></h3>
+<p>この日が属する旧暦の元日を返します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Qreki::LunarDate</code> </dd>
+
+</dl>
+<pre>Qreki::LunarDate.new(2033, 11, 30).beginning_of_year
+<span># =&gt; 2033年1月1日</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarDate_23day">
+<h3><a href="#Qreki_3a_3aLunarDate_23day">Qreki::LunarDate#day</a></h3>
+<p>旧暦の日を返します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Integer</code> 旧暦の日</dd>
+
+</dl>
+<pre>Qreki::LunarDate.new(2033, 11, 30).day
+<span># =&gt; 30</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarDate_23days_in_month">
+<h3><a href="#Qreki_3a_3aLunarDate_23days_in_month">Qreki::LunarDate#days_in_month</a></h3>
+<p>この旧暦月の日数です。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Integer</code> </dd>
+
+</dl>
+<pre>Qreki::LunarDate.new(2033, 11, 30).days_in_month
+<span># =&gt; 30</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarDate_23days_in_year">
+<h3><a href="#Qreki_3a_3aLunarDate_23days_in_year">Qreki::LunarDate#days_in_year</a></h3>
+<p>この旧暦年の日数です。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Integer</code> </dd>
+
+</dl>
+<pre>Qreki::LunarDate.new(2033, 11, 30).days_in_year
+<span># =&gt; 384</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarDate_23end_of_month">
+<h3><a href="#Qreki_3a_3aLunarDate_23end_of_month">Qreki::LunarDate#end_of_month</a></h3>
+<p>この日が属する旧暦の月末を返します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Qreki::LunarDate</code> </dd>
+
+</dl>
+<pre>Qreki::LunarDate.new(2033, 11, 30).end_of_month
+<span># =&gt; 2033年11月30日</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarDate_23end_of_year">
+<h3><a href="#Qreki_3a_3aLunarDate_23end_of_year">Qreki::LunarDate#end_of_year</a></h3>
+<p>この日が属する旧暦の大晦日を返します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Qreki::LunarDate</code> </dd>
+
+</dl>
+<pre>Qreki::LunarDate.new(2033, 11, 30).end_of_year
+<span># =&gt; 2033年12月30日</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarDate_23eql_3f">
+<h3><a href="#Qreki_3a_3aLunarDate_23eql_3f">Qreki::LunarDate#eql?(other)</a></h3>
+<p>同じ旧暦日付なら true を返します。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>other　Object</code> 比較する値</dd>
+
+<dt>戻り値</dt>
+<dd><code>Boolean</code> </dd>
+
+</dl>
+<pre>Qreki::LunarDate.new(2033, 11, 30).eql?(Qreki::LunarDate.today)</pre>
+</article>
+
+<article id="Qreki_3a_3aLunarDate_2efrom_date">
+<h3><a href="#Qreki_3a_3aLunarDate_2efrom_date">Qreki::LunarDate.from_date(date)</a></h3>
+<p>新暦の日付を旧暦の日付に変換します。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>date　Date</code> 新暦の日付</dd>
+
+<dt>戻り値</dt>
+<dd><code>Qreki::LunarDate</code> </dd>
+
+</dl>
+<pre>Qreki::LunarDate.from_date(Date.new(2033, 12, 22))
+<span># =&gt; 2033年閏11月1日</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarDate_23hash">
+<h3><a href="#Qreki_3a_3aLunarDate_23hash">Qreki::LunarDate#hash</a></h3>
+<p>ハッシュキーとして使うための値を返します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Integer</code> </dd>
+
+</dl>
+<pre>Qreki::LunarDate.new(2033, 11, 30).hash</pre>
+</article>
+
+<article id="Qreki_3a_3aLunarDate_23leap_3f">
+<h3><a href="#Qreki_3a_3aLunarDate_23leap_3f">Qreki::LunarDate#leap?</a></h3>
+<p>閏月に属する日かを判定します。</p>
+<small>uruu? の別名</small>
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Boolean</code> </dd>
+
+</dl>
+<pre>Qreki::LunarDate.new(2033, 11, 30).uruu?
+<span># =&gt; false</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarDate_23month">
+<h3><a href="#Qreki_3a_3aLunarDate_23month">Qreki::LunarDate#month</a></h3>
+<p>旧暦の月番号を返します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Integer</code> 旧暦の月番号</dd>
+
+</dl>
+<pre>Qreki::LunarDate.new(2033, 11, 30).month
+<span># =&gt; 11</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarDate_23month_name">
+<h3><a href="#Qreki_3a_3aLunarDate_23month_name">Qreki::LunarDate#month_name</a></h3>
+<p>睦月、如月などの和風月名を返します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>String</code> </dd>
+
+</dl>
+<pre>Qreki::LunarDate.new(2033, 11, 30).month_name
+<span># =&gt; &quot;霜月&quot;</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarDate_23next_day">
+<h3><a href="#Qreki_3a_3aLunarDate_23next_day">Qreki::LunarDate#next_day(n = 1)</a></h3>
+<p>指定した日数だけ進めます。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>n　Integer</code> 移動量。負数で逆方向に移動。</dd>
+
+<dt>戻り値</dt>
+<dd><code>Qreki::LunarDate</code> </dd>
+
+<dt>例外</dt>
+<dd><code>TypeError</code> 移動量が整数でない場合。</dd>
+
+</dl>
+<pre>Qreki::LunarDate.new(2033, 11, 30).next_day(2)
+<span># =&gt; 2033年閏11月2日</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarDate_23next_month">
+<h3><a href="#Qreki_3a_3aLunarDate_23next_month">Qreki::LunarDate#next_month(n = 1)</a></h3>
+<p>指定した月数だけ進めます。閏月も数え、移動先に30日がなければ29日に合わせます。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>n　Integer</code> 移動量。負数で逆方向に移動。</dd>
+
+<dt>戻り値</dt>
+<dd><code>Qreki::LunarDate</code> </dd>
+
+<dt>例外</dt>
+<dd><code>TypeError</code> 移動量が整数でない場合。</dd>
+
+</dl>
+<pre>Qreki::LunarDate.new(2033, 11, 30).next_month(2)
+<span># =&gt; 2033年12月30日</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarDate_23next_year">
+<h3><a href="#Qreki_3a_3aLunarDate_23next_year">Qreki::LunarDate#next_year(n = 1)</a></h3>
+<p>指定した年数だけ進めます。同じ閏月がない年は通常月、30日がない月は29日に合わせます。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>n　Integer</code> 移動量。負数で逆方向に移動。</dd>
+
+<dt>戻り値</dt>
+<dd><code>Qreki::LunarDate</code> </dd>
+
+<dt>例外</dt>
+<dd><code>TypeError</code> 移動量が整数でない場合。</dd>
+
+</dl>
+<pre>Qreki::LunarDate.new(2033, 11, 30).next_year(2)
+<span># =&gt; 2035年11月29日</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarDate_2eparse">
+<h3><a href="#Qreki_3a_3aLunarDate_2eparse">Qreki::LunarDate.parse(text)</a></h3>
+<p>日本語の年月日を読み取ります。閏月は月番号の直前に「閏」を付けます。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>text　String</code> 「2033年閏11月1日」形式。月日のゼロ埋めも可。</dd>
+
+<dt>戻り値</dt>
+<dd><code>Qreki::LunarDate</code> </dd>
+
+<dt>例外</dt>
+<dd><code>ArgumentError</code> 書式が不正、または日付が存在しない場合。</dd>
+
+</dl>
+<pre>Qreki::LunarDate.parse(&quot;2033年閏11月1日&quot;)
+<span># =&gt; 2033年閏11月1日</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarDate_23prev_day">
+<h3><a href="#Qreki_3a_3aLunarDate_23prev_day">Qreki::LunarDate#prev_day(n = 1)</a></h3>
+<p>指定した日数だけ戻します。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>n　Integer</code> 移動量。負数で逆方向に移動。</dd>
+
+<dt>戻り値</dt>
+<dd><code>Qreki::LunarDate</code> </dd>
+
+<dt>例外</dt>
+<dd><code>TypeError</code> 移動量が整数でない場合。</dd>
+
+</dl>
+<pre>Qreki::LunarDate.new(2033, 11, 30).prev_day(2)
+<span># =&gt; 2033年11月28日</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarDate_23prev_month">
+<h3><a href="#Qreki_3a_3aLunarDate_23prev_month">Qreki::LunarDate#prev_month(n = 1)</a></h3>
+<p>指定した月数だけ戻します。閏月も数え、移動先に30日がなければ29日に合わせます。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>n　Integer</code> 移動量。負数で逆方向に移動。</dd>
+
+<dt>戻り値</dt>
+<dd><code>Qreki::LunarDate</code> </dd>
+
+<dt>例外</dt>
+<dd><code>TypeError</code> 移動量が整数でない場合。</dd>
+
+</dl>
+<pre>Qreki::LunarDate.new(2033, 11, 30).prev_month(2)
+<span># =&gt; 2033年9月30日</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarDate_23prev_year">
+<h3><a href="#Qreki_3a_3aLunarDate_23prev_year">Qreki::LunarDate#prev_year(n = 1)</a></h3>
+<p>指定した年数だけ戻します。同じ閏月がない年は通常月、30日がない月は29日に合わせます。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>n　Integer</code> 移動量。負数で逆方向に移動。</dd>
+
+<dt>戻り値</dt>
+<dd><code>Qreki::LunarDate</code> </dd>
+
+<dt>例外</dt>
+<dd><code>TypeError</code> 移動量が整数でない場合。</dd>
+
+</dl>
+<pre>Qreki::LunarDate.new(2033, 11, 30).prev_year(2)
+<span># =&gt; 2031年11月30日</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarDate_23strftime">
+<h3><a href="#Qreki_3a_3aLunarDate_23strftime">Qreki::LunarDate#strftime(pattern)</a></h3>
+<p>旧暦専用の書式で年月日を表示します。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>pattern　String</code> %Y は年、%L は閏または空文字、%m と %d は月日、%% は %。</dd>
+
+<dt>戻り値</dt>
+<dd><code>String</code> </dd>
+
+</dl>
+<pre>Qreki::LunarDate.new(2033, 11, 30).strftime(&quot;%Y年%L%m月%d日&quot;)
+<span># =&gt; &quot;2033年11月30日&quot;</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarDate_23succ">
+<h3><a href="#Qreki_3a_3aLunarDate_23succ">Qreki::LunarDate#succ(n = 1)</a></h3>
+<p>指定した日数だけ進めます。</p>
+<small>next_day の別名</small>
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>n　Integer</code> 移動量。負数で逆方向に移動。</dd>
+
+<dt>戻り値</dt>
+<dd><code>Qreki::LunarDate</code> </dd>
+
+<dt>例外</dt>
+<dd><code>TypeError</code> 移動量が整数でない場合。</dd>
+
+</dl>
+<pre>Qreki::LunarDate.new(2033, 11, 30).next_day(2)
+<span># =&gt; 2033年閏11月2日</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarDate_23to_date">
+<h3><a href="#Qreki_3a_3aLunarDate_23to_date">Qreki::LunarDate#to_date</a></h3>
+<p>対応する新暦日を返します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Date</code> 対応する新暦日</dd>
+
+</dl>
+<pre>Qreki::LunarDate.new(2033, 11, 30).to_date
+<span># =&gt; 2033-12-21</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarDate_23to_s">
+<h3><a href="#Qreki_3a_3aLunarDate_23to_s">Qreki::LunarDate#to_s</a></h3>
+<p>旧暦の年月日を閏月の印付きで表示します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>String</code> </dd>
+
+</dl>
+<pre>Qreki::LunarDate.new(2033, 11, 30).to_s
+<span># =&gt; &quot;2033年11月30日&quot;</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarDate_2etoday">
+<h3><a href="#Qreki_3a_3aLunarDate_2etoday">Qreki::LunarDate.today</a></h3>
+<p>日本時間で今日の旧暦日付を取得します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Qreki::LunarDate</code> </dd>
+
+</dl>
+<pre>Qreki::LunarDate.today</pre>
+</article>
+
+<article id="Qreki_3a_3aLunarDate_23uruu_3f">
+<h3><a href="#Qreki_3a_3aLunarDate_23uruu_3f">Qreki::LunarDate#uruu?</a></h3>
+<p>閏月に属する日かを判定します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Boolean</code> </dd>
+
+</dl>
+<pre>Qreki::LunarDate.new(2033, 11, 30).uruu?
+<span># =&gt; false</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarDate_23yday">
+<h3><a href="#Qreki_3a_3aLunarDate_23yday">Qreki::LunarDate#yday</a></h3>
+<p>旧暦の元日を1とする年内の通算日です。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Integer</code> </dd>
+
+</dl>
+<pre>Qreki::LunarDate.new(2033, 11, 30).yday
+<span># =&gt; 325</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarDate_23year">
+<h3><a href="#Qreki_3a_3aLunarDate_23year">Qreki::LunarDate#year</a></h3>
+<p>旧暦の年を返します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Integer</code> 旧暦の年</dd>
+
+</dl>
+<pre>Qreki::LunarDate.new(2033, 11, 30).year
+<span># =&gt; 2033</span></pre>
+</article>
+
+<a href="#top">ページ上部へ ↑</a></section>
+
+<section id="Qreki_3a_3aLunarYear">
+<h2>Qreki::LunarYear</h2>
+<p>旧暦の元日から大晦日までを表します。各月を暦順に列挙できます。</p>
+
+<article id="Qreki_3a_3aLunarYear_23initialize">
+<h3><a href="#Qreki_3a_3aLunarYear_23initialize">Qreki::LunarYear.new(year)</a></h3>
+<p>旧暦の元日から大晦日までを表します。各月を暦順に列挙できます。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>year　Integer</code> 旧暦年</dd>
+
+<dt>戻り値</dt>
+<dd><code>Qreki::LunarYear</code> </dd>
+
+<dt>例外</dt>
+<dd><code>RangeError</code> 月の並びに矛盾がある場合。</dd>
+
+</dl>
+<pre>Qreki::LunarYear.new(2033)
+<span># =&gt; 旧暦2033年（384日）</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarYear_23days">
+<h3><a href="#Qreki_3a_3aLunarYear_23days">Qreki::LunarYear#days</a></h3>
+<p>閏月を含めた旧暦年の日数です。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Integer</code> </dd>
+
+</dl>
+<pre>Qreki.lunar_year(2033).days
+<span># =&gt; 384</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarYear_23each">
+<h3><a href="#Qreki_3a_3aLunarYear_23each">Qreki::LunarYear#each(&amp;block)</a></h3>
+<p>各月を旧暦年の先頭から順に渡します。ブロックを省略すると列挙子を返します。</p>
+
+
+<dl>
+
+<dt>ブロック</dt>
+<dd><code>item　Qreki::LunarMonth</code> 列挙中の値</dd>
+
+<dt>戻り値</dt>
+<dd><code>Enumerator / self</code> </dd>
+
+</dl>
+<pre>Qreki.lunar_year(2033).each.first
+<span># =&gt; 2033年1月（29日）</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarYear_23first_date">
+<h3><a href="#Qreki_3a_3aLunarYear_23first_date">Qreki::LunarYear#first_date</a></h3>
+<p>初日の新暦日を返します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Date</code> 初日の新暦日</dd>
+
+</dl>
+<pre>Qreki.lunar_year(2033).first_date
+<span># =&gt; 2033-01-31</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarYear_23last_date">
+<h3><a href="#Qreki_3a_3aLunarYear_23last_date">Qreki::LunarYear#last_date</a></h3>
+<p>最終日の新暦日を返します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Date</code> 最終日の新暦日</dd>
+
+</dl>
+<pre>Qreki.lunar_year(2033).last_date
+<span># =&gt; 2034-02-18</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarYear_23leap_3f">
+<h3><a href="#Qreki_3a_3aLunarYear_23leap_3f">Qreki::LunarYear#leap?</a></h3>
+<p>閏月を含む旧暦年かを判定します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Boolean</code> </dd>
+
+</dl>
+<pre>Qreki.lunar_year(2033).leap?
+<span># =&gt; true</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarYear_23leap_month">
+<h3><a href="#Qreki_3a_3aLunarYear_23leap_month">Qreki::LunarYear#leap_month</a></h3>
+<p>閏月の月番号です。閏月がない年は nil です。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Integer / nil</code> </dd>
+
+</dl>
+<pre>Qreki.lunar_year(2033).leap_month
+<span># =&gt; 11</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarYear_23months">
+<h3><a href="#Qreki_3a_3aLunarYear_23months">Qreki::LunarYear#months</a></h3>
+<p>閏月を含む全月の一覧を返します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Array&lt;Qreki::LunarMonth&gt;</code> 閏月を含む全月の一覧</dd>
+
+</dl>
+<pre>Qreki.lunar_year(2033).months
+<span># =&gt; [2033年1月（29日）, 2033年2月（30日）, 2033年3月（29日）, 2033年4月（29日）, 2033年5月（30日）, 2033年6月（29日）, 2033年7月（30日）, 2033年8月（29日）, 2033年9月（30日）, 2033年10月（30日）, 2033年11月（30日）, 2033年閏11月（29日）, 2033年12月（30日）]</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarYear_23year">
+<h3><a href="#Qreki_3a_3aLunarYear_23year">Qreki::LunarYear#year</a></h3>
+<p>旧暦の年を返します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Integer</code> 旧暦の年</dd>
+
+</dl>
+<pre>Qreki.lunar_year(2033).year
+<span># =&gt; 2033</span></pre>
+</article>
+
+<a href="#top">ページ上部へ ↑</a></section>
+
+<section id="Qreki_3a_3aLunarMonth">
+<h2>Qreki::LunarMonth</h2>
+<p>旧暦のひと月です。朔、月の大小、中気を調べたり、各日を列挙したりできます。</p>
+
+<article id="Qreki_3a_3aLunarMonth_23initialize">
+<h3><a href="#Qreki_3a_3aLunarMonth_23initialize">Qreki::LunarMonth.new(year, month, uruu: false)</a></h3>
+<p>旧暦のひと月です。朔、月の大小、中気を調べたり、各日を列挙したりできます。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>year　Integer</code> 旧暦年</dd>
+
+<dt>引数</dt>
+<dd><code>month　Integer</code> 月（1〜12）</dd>
+
+<dt>引数</dt>
+<dd><code>uruu　Boolean</code> 閏月なら true。通常月は false。</dd>
+
+<dt>戻り値</dt>
+<dd><code>Qreki::LunarMonth</code> </dd>
+
+<dt>例外</dt>
+<dd><code>ArgumentError</code> 対象の旧暦日付が存在しない場合。</dd>
+
+</dl>
+<pre>Qreki::LunarMonth.new(2033, 11, uruu: true)
+<span># =&gt; 2033年閏11月（29日）</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarMonth_23chuki">
+<h3><a href="#Qreki_3a_3aLunarMonth_23chuki">Qreki::LunarMonth#chuki</a></h3>
+<p>この月に含まれる中気を新暦日ごとに返します。0件や2件の場合もあります。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Hash{Date =&gt; String}</code> </dd>
+
+</dl>
+<pre>Qreki.lunar_month(2033, 11, uruu: true).chuki
+<span># =&gt; {}</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarMonth_23days">
+<h3><a href="#Qreki_3a_3aLunarMonth_23days">Qreki::LunarMonth#days</a></h3>
+<p>ひと月の日数を返します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Integer</code> ひと月の日数</dd>
+
+</dl>
+<pre>Qreki.lunar_month(2033, 11, uruu: true).days
+<span># =&gt; 29</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarMonth_23each">
+<h3><a href="#Qreki_3a_3aLunarMonth_23each">Qreki::LunarMonth#each</a></h3>
+<p>各日を月初から順に渡します。ブロックを省略すると列挙子を返します。</p>
+
+
+<dl>
+
+<dt>ブロック</dt>
+<dd><code>item　Qreki::LunarDate</code> 列挙中の値</dd>
+
+<dt>戻り値</dt>
+<dd><code>Enumerator / self</code> </dd>
+
+</dl>
+<pre>Qreki.lunar_month(2033, 11, uruu: true).each.first
+<span># =&gt; 2033年閏11月1日</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarMonth_23first_date">
+<h3><a href="#Qreki_3a_3aLunarMonth_23first_date">Qreki::LunarMonth#first_date</a></h3>
+<p>初日の新暦日を返します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Date</code> 初日の新暦日</dd>
+
+</dl>
+<pre>Qreki.lunar_month(2033, 11, uruu: true).first_date
+<span># =&gt; 2033-12-22</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarMonth_23large_3f">
+<h3><a href="#Qreki_3a_3aLunarMonth_23large_3f">Qreki::LunarMonth#large?</a></h3>
+<p>30日ある大の月かを判定します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Boolean</code> </dd>
+
+</dl>
+<pre>Qreki.lunar_month(2033, 11, uruu: true).large?
+<span># =&gt; false</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarMonth_23last_date">
+<h3><a href="#Qreki_3a_3aLunarMonth_23last_date">Qreki::LunarMonth#last_date</a></h3>
+<p>最終日の新暦日を返します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Date</code> 最終日の新暦日</dd>
+
+</dl>
+<pre>Qreki.lunar_month(2033, 11, uruu: true).last_date
+<span># =&gt; 2034-01-19</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarMonth_23leap_3f">
+<h3><a href="#Qreki_3a_3aLunarMonth_23leap_3f">Qreki::LunarMonth#leap?</a></h3>
+<p>閏月かを判定します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Boolean</code> </dd>
+
+</dl>
+<pre>Qreki.lunar_month(2033, 11, uruu: true).leap?
+<span># =&gt; true</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarMonth_23month">
+<h3><a href="#Qreki_3a_3aLunarMonth_23month">Qreki::LunarMonth#month</a></h3>
+<p>旧暦の月番号を返します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Integer</code> 旧暦の月番号</dd>
+
+</dl>
+<pre>Qreki.lunar_month(2033, 11, uruu: true).month
+<span># =&gt; 11</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarMonth_23month_name">
+<h3><a href="#Qreki_3a_3aLunarMonth_23month_name">Qreki::LunarMonth#month_name</a></h3>
+<p>睦月、如月などの和風月名を返します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>String</code> </dd>
+
+</dl>
+<pre>Qreki.lunar_month(2033, 11, uruu: true).month_name
+<span># =&gt; &quot;霜月&quot;</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarMonth_23next_saku">
+<h3><a href="#Qreki_3a_3aLunarMonth_23next_saku">Qreki::LunarMonth#next_saku</a></h3>
+<p>次の旧暦月の朔の推算時刻です。日本時間で返します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Time</code> </dd>
+
+</dl>
+<pre>Qreki.lunar_month(2033, 11, uruu: true).next_saku
+<span># =&gt; 2034-01-20 19:01:27 +0900</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarMonth_23rule">
+<h3><a href="#Qreki_3a_3aLunarMonth_23rule">Qreki::LunarMonth#rule</a></h3>
+<p>2033年の特例は :leap_november_2033、それ以外の閏月は :no_chuki、通常月は :regular です。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Symbol</code> </dd>
+
+</dl>
+<pre>Qreki.lunar_month(2033, 11, uruu: true).rule
+<span># =&gt; :leap_november_2033</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarMonth_23saku">
+<h3><a href="#Qreki_3a_3aLunarMonth_23saku">Qreki::LunarMonth#saku</a></h3>
+<p>月初の朔の推算時刻です。日本時間で返します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Time</code> </dd>
+
+</dl>
+<pre>Qreki.lunar_month(2033, 11, uruu: true).saku
+<span># =&gt; 2033-12-22 03:46:22 +0900</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarMonth_23small_3f">
+<h3><a href="#Qreki_3a_3aLunarMonth_23small_3f">Qreki::LunarMonth#small?</a></h3>
+<p>29日ある小の月かを判定します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Boolean</code> </dd>
+
+</dl>
+<pre>Qreki.lunar_month(2033, 11, uruu: true).small?
+<span># =&gt; true</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarMonth_23uruu_3f">
+<h3><a href="#Qreki_3a_3aLunarMonth_23uruu_3f">Qreki::LunarMonth#uruu?</a></h3>
+<p>閏月かを判定します。</p>
+<small>leap? の別名</small>
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Boolean</code> </dd>
+
+</dl>
+<pre>Qreki.lunar_month(2033, 11, uruu: true).leap?
+<span># =&gt; true</span></pre>
+</article>
+
+<article id="Qreki_3a_3aLunarMonth_23year">
+<h3><a href="#Qreki_3a_3aLunarMonth_23year">Qreki::LunarMonth#year</a></h3>
+<p>旧暦の年を返します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Integer</code> 旧暦の年</dd>
+
+</dl>
+<pre>Qreki.lunar_month(2033, 11, uruu: true).year
+<span># =&gt; 2033</span></pre>
+</article>
+
+<a href="#top">ページ上部へ ↑</a></section>
+
+<section id="Qreki_3a_3aQrk">
+<h2>Qreki::Qrk</h2>
+<p>新暦から変換した旧暦の年月日と六曜・節気を保持します。</p>
+
+<article id="Qreki_3a_3aQrk_23day">
+<h3><a href="#Qreki_3a_3aQrk_23day">Qreki::Qrk#day</a></h3>
+<p>旧暦の日を返します。</p>
+
+<small>読み書き可能（day=）</small>
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Integer</code> 旧暦の日</dd>
+
+</dl>
+<pre>Qreki.calc(2033, 12, 22).day
+<span># =&gt; 1</span></pre>
+</article>
+
+<article id="Qreki_3a_3aQrk_23month">
+<h3><a href="#Qreki_3a_3aQrk_23month">Qreki::Qrk#month</a></h3>
+<p>旧暦の月番号を返します。</p>
+
+<small>読み書き可能（month=）</small>
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Integer</code> 旧暦の月番号</dd>
+
+</dl>
+<pre>Qreki.calc(2033, 12, 22).month
+<span># =&gt; 11</span></pre>
+</article>
+
+<article id="Qreki_3a_3aQrk_23month_name">
+<h3><a href="#Qreki_3a_3aQrk_23month_name">Qreki::Qrk#month_name</a></h3>
+<p>睦月、如月などの和風月名を返します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>String</code> </dd>
+
+</dl>
+<pre>Qreki.calc(2033, 12, 22).month_name
+<span># =&gt; &quot;霜月&quot;</span></pre>
+</article>
+
+<article id="Qreki_3a_3aQrk_23rokuyou">
+<h3><a href="#Qreki_3a_3aQrk_23rokuyou">Qreki::Qrk#rokuyou</a></h3>
+<p>六曜を返します。</p>
+
+<small>読み書き可能（rokuyou=）</small>
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>String</code> 六曜</dd>
+
+</dl>
+<pre>Qreki.calc(2033, 12, 22).rokuyou
+<span># =&gt; &quot;大安&quot;</span></pre>
+</article>
+
+<article id="Qreki_3a_3aQrk_23sekki">
+<h3><a href="#Qreki_3a_3aQrk_23sekki">Qreki::Qrk#sekki</a></h3>
+<p>二十四節気の名前。該当しない日は空文字を返します。</p>
+
+<small>読み書き可能（sekki=）</small>
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>String</code> 二十四節気の名前。該当しない日は空文字</dd>
+
+</dl>
+<pre>Qreki.calc(2033, 12, 22).sekki
+<span># =&gt; &quot;&quot;</span></pre>
+</article>
+
+<article id="Qreki_3a_3aQrk_23uruu">
+<h3><a href="#Qreki_3a_3aQrk_23uruu">Qreki::Qrk#uruu</a></h3>
+<p>閏月の判定を返します。</p>
+
+<small>読み書き可能（uruu=）</small>
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Boolean</code> 閏月の判定</dd>
+
+</dl>
+<pre>Qreki.calc(2033, 12, 22).uruu
+<span># =&gt; true</span></pre>
+</article>
+
+<article id="Qreki_3a_3aQrk_23year">
+<h3><a href="#Qreki_3a_3aQrk_23year">Qreki::Qrk#year</a></h3>
+<p>旧暦の年を返します。</p>
+
+<small>読み書き可能（year=）</small>
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Integer</code> 旧暦の年</dd>
+
+</dl>
+<pre>Qreki.calc(2033, 12, 22).year
+<span># =&gt; 2033</span></pre>
+</article>
+
+<a href="#top">ページ上部へ ↑</a></section>
+
+<section id="Qreki_3a_3aSrk">
+<h2>Qreki::Srk</h2>
+<p>春分・秋分の近似計算で得た新暦の年月日を保持します。</p>
+
+<article id="Qreki_3a_3aSrk_23day">
+<h3><a href="#Qreki_3a_3aSrk_23day">Qreki::Srk#day</a></h3>
+<p>新暦の日を返します。</p>
+
+<small>読み書き可能（day=）</small>
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Integer</code> 新暦の日</dd>
+
+</dl>
+<pre>Qreki.shunbun(2026).day
+<span># =&gt; 20</span></pre>
+</article>
+
+<article id="Qreki_3a_3aSrk_23month">
+<h3><a href="#Qreki_3a_3aSrk_23month">Qreki::Srk#month</a></h3>
+<p>新暦の月番号を返します。</p>
+
+<small>読み書き可能（month=）</small>
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Integer</code> 新暦の月番号</dd>
+
+</dl>
+<pre>Qreki.shunbun(2026).month
+<span># =&gt; 3</span></pre>
+</article>
+
+<article id="Qreki_3a_3aSrk_23year">
+<h3><a href="#Qreki_3a_3aSrk_23year">Qreki::Srk#year</a></h3>
+<p>新暦の年を返します。</p>
+
+<small>読み書き可能（year=）</small>
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Integer</code> 新暦の年</dd>
+
+</dl>
+<pre>Qreki.shunbun(2026).year
+<span># =&gt; 2026</span></pre>
+</article>
+
+<a href="#top">ページ上部へ ↑</a></section>
+
+<section id="_e5_a4_a9_e6_96_87_e8_a8_88_e7_ae_97">
+<h2>天文計算</h2>
+<p>移植元の計算を調べるための低水準APIです。通常の日付変換には Qreki.calc と Qreki.to_date を使います。</p>
+
+<article id="Qreki_2ecalc_chu">
+<h3><a href="#Qreki_2ecalc_chu">Qreki.calc_chu(tm, longitude, algorithm: :precise)</a></h3>
+<p>指定時刻の直前に太陽黄経が指定の刻みを通過した時刻を求めます。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>tm　Numeric</code> 日本時間のユリウス日（このライブラリでは午前0時が整数）</dd>
+
+<dt>引数</dt>
+<dd><code>longitude　Numeric</code> 太陽黄経の刻み（度）。節気は15、中気は30、二分二至は90。</dd>
+
+<dt>引数</dt>
+<dd><code>algorithm　Symbol</code> :precise は時刻と黄経を補正、:original は0.2.1互換。</dd>
+
+<dt>戻り値</dt>
+<dd><code>Float</code> </dd>
+
+<dt>例外</dt>
+<dd><code>ArgumentError</code> 未対応の計算方式を指定した場合。</dd>
+
+</dl>
+<pre>Qreki.calc_chu(Qreki.ymdt2jd(2026, 3, 22, 0, 0, 0), 30)
+<span># =&gt; 2461119.9907488977</span></pre>
+</article>
+
+<article id="Qreki_2ecalc_kyureki">
+<h3><a href="#Qreki_2ecalc_kyureki">Qreki.calc_kyureki(year, mon, day, algorithm: :precise)</a></h3>
+<p>新暦から旧暦の年、閏月フラグ、月、日の順に返します。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>year　Integer</code> 新暦年</dd>
+
+<dt>引数</dt>
+<dd><code>mon　Integer</code> 新暦月（1〜12）</dd>
+
+<dt>引数</dt>
+<dd><code>day　Integer</code> 日</dd>
+
+<dt>引数</dt>
+<dd><code>algorithm　Symbol</code> :precise は時刻と黄経を補正、:original は0.2.1互換。</dd>
+
+<dt>戻り値</dt>
+<dd><code>Array</code> </dd>
+
+<dt>例外</dt>
+<dd><code>ArgumentError</code> 未対応の計算方式を指定した場合。</dd>
+
+</dl>
+<pre>Qreki.calc_kyureki(2033, 12, 22)
+<span># =&gt; [2033, true, 11, 1]</span></pre>
+</article>
+
+<article id="Qreki_2ecalc_saku">
+<h3><a href="#Qreki_2ecalc_saku">Qreki.calc_saku(tm, algorithm: :precise)</a></h3>
+<p>指定時刻の直前の朔を推算し、日本時間のユリウス日で返します。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>tm　Numeric</code> 日本時間のユリウス日（このライブラリでは午前0時が整数）</dd>
+
+<dt>引数</dt>
+<dd><code>algorithm　Symbol</code> :precise は時刻と黄経を補正、:original は0.2.1互換。</dd>
+
+<dt>戻り値</dt>
+<dd><code>Float</code> </dd>
+
+<dt>例外</dt>
+<dd><code>ArgumentError</code> 未対応の計算方式を指定した場合。</dd>
+
+</dl>
+<pre>Qreki.calc_saku(Qreki.ymdt2jd(2026, 2, 18, 0, 0, 0))
+<span># =&gt; 2461088.875590935</span></pre>
+</article>
+
+<article id="Qreki_2ejd2ymdt">
+<h3><a href="#Qreki_2ejd2ymdt">Qreki.jd2ymdt(jd)</a></h3>
+<p>内部日数から年、月、日、時、分、秒の順に返します。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>jd　Numeric</code> ymdt2jd と同じ基準の日数</dd>
+
+<dt>戻り値</dt>
+<dd><code>Array&lt;Numeric&gt;</code> </dd>
+
+</dl>
+<pre>Qreki.jd2ymdt(Qreki.ymdt2jd(2026, 2, 17, 12, 0, 0))
+<span># =&gt; [2026, 2, 17.0, 12, 0, 0]</span></pre>
+</article>
+
+<article id="Qreki_2elongitude_moon">
+<h3><a href="#Qreki_2elongitude_moon">Qreki.longitude_moon(t)</a></h3>
+<p>月の黄経を度単位で近似します。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>t　Numeric</code> J2000.0 からのユリウス世紀数（力学時）</dd>
+
+<dt>戻り値</dt>
+<dd><code>Float</code> </dd>
+
+</dl>
+<pre>Qreki.longitude_moon(0.0)
+<span># =&gt; 223.31392672513925</span></pre>
+</article>
+
+<article id="Qreki_2elongitude_sun">
+<h3><a href="#Qreki_2elongitude_sun">Qreki.longitude_sun(t)</a></h3>
+<p>太陽の黄経を度単位で近似します。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>t　Numeric</code> J2000.0 からのユリウス世紀数（力学時）</dd>
+
+<dt>戻り値</dt>
+<dd><code>Float</code> </dd>
+
+</dl>
+<pre>Qreki.longitude_sun(0.0)
+<span># =&gt; 280.37736249876195</span></pre>
+</article>
+
+<article id="Qreki_2enormalization_angle">
+<h3><a href="#Qreki_2enormalization_angle">Qreki.normalization_angle(angle)</a></h3>
+<p>角度を0度以上360度未満に正規化します。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>angle　Numeric</code> 角度（度）</dd>
+
+<dt>戻り値</dt>
+<dd><code>Numeric</code> </dd>
+
+</dl>
+<pre>Qreki.normalization_angle(-15.0)
+<span># =&gt; 345.0</span></pre>
+</article>
+
+<article id="Qreki_2eymdt2jd">
+<h3><a href="#Qreki_2eymdt2jd">Qreki.ymdt2jd(year, mon, day, hour, min, sec)</a></h3>
+<p>新暦の日時を内部日数に変換します。午前0時を整数とし、時差は加えません。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>year　Integer</code> 新暦年</dd>
+
+<dt>引数</dt>
+<dd><code>mon　Integer</code> 新暦月（1〜12）</dd>
+
+<dt>引数</dt>
+<dd><code>day　Integer</code> 日</dd>
+
+<dt>引数</dt>
+<dd><code>hour　Integer</code> 時（0〜23）</dd>
+
+<dt>引数</dt>
+<dd><code>min　Integer</code> 分（0〜59）</dd>
+
+<dt>引数</dt>
+<dd><code>sec　Numeric</code> 秒（0以上60未満）</dd>
+
+<dt>戻り値</dt>
+<dd><code>Float</code> </dd>
+
+</dl>
+<pre>Qreki.ymdt2jd(2026, 2, 17, 12, 0, 0)
+<span># =&gt; 2461088.5</span></pre>
+</article>
+
+<a href="#top">ページ上部へ ↑</a></section>
+
+</div></div></main>
+<footer>qreki 0.3.0 のYARDコメントから生成。天文計算は近似値です。<a href="https://github.com/ozamasa/qreki#readme">計算の基準と検証範囲</a></footer>
+<script>
+const query=document.querySelector('#query'), sections=[...document.querySelectorAll('section')];
+function filter(){
+ const text=query.value.trim().toLowerCase();
+ let n=0;
+ for(const s of sections){
+  let visible=false;
+  for(const a of s.querySelectorAll('article')){
+   a.hidden=!a.textContent.toLowerCase().includes(text);
+   if(!a.hidden){visible=true;n++}
+  }
+  s.hidden=!visible;
+ }
+ document.querySelector('#count').textContent=n ? n+'項目' : '該当なし。別の語で検索してください。';
+}
+query.addEventListener('input',filter);
+document.querySelectorAll('aside a').forEach(a=>a.addEventListener('click',()=>{query.value='';filter()}));
+</script>
+</body></html>
