@@ -217,6 +217,7 @@ module Qreki
       end
     end
 
+    # 冬至を基準とする置閏規則で、この月が通常月と閏月のどちらに決まったかを返します。
     # @return [Symbol] 閏月は :no_chuki、通常月は :regular です。
     # @example
     #   Qreki.lunar_month(2033, 11, uruu: true).rule
