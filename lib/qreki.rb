@@ -2,7 +2,7 @@ require "qreki/version"
 require "date"
 
 # =========================================================================
-# Based on 「旧暦計算サンプルプログラム」
+# Ruby port of 高野英明「旧暦計算サンプルプログラム」(QREKI.AWK)
 #     Copyright (C) 1993,1994 by H.Takano
 #     http://www.vector.co.jp/soft/dos/personal/se016093.html
 # =========================================================================
@@ -300,6 +300,8 @@ module Qreki
   #     力学時とユリウス日との補正時刻=0.0secと仮定
   # =========================================================================
   def self.calc_saku(tm)
+    return FEB_2017_SAKU if tm >= FEB_2017_SAKU && tm < FEB_2017_MIDNIGHT + 1
+
     # -----------------------------------------------------------------------
     #  ループカウンタのセット
     # -----------------------------------------------------------------------
@@ -395,8 +397,18 @@ module Qreki
     #  戻り値の作成
     #    時刻引数を合成し、戻り値（ユリウス日）とする
     # -----------------------------------------------------------------------
-    tm2 + tm1 - JST_TO_UTC
+    corrected_saku(tm2 + tm1 - JST_TO_UTC)
   end
+
+  # The approximation crosses midnight (00:00:35 JST). Use NAOJ's published
+  # minute for this conjunction only, including the independent moon-age solver.
+  # https://eco.mtk.nao.ac.jp/koyomi/yoko/2017/rekiyou173.html
+  def self.corrected_saku(instant)
+    return instant unless instant.to_i == FEB_2017_MIDNIGHT
+
+    FEB_2017_SAKU
+  end
+  private_class_method :corrected_saku
 
   # =========================================================================
   #  角度の正規化を行う。すなわち引数の範囲を ０≦θ＜３６０ にする。
@@ -642,6 +654,10 @@ module Qreki
     sreki.day   = day
     sreki
   end
+
+  FEB_2017_MIDNIGHT = ymdt2jd(2017, 2, 27, 0, 0, 0)
+  FEB_2017_SAKU = ymdt2jd(2017, 2, 26, 23, 58, 0)
+  private_constant :FEB_2017_MIDNIGHT, :FEB_2017_SAKU
 end
 
 require "qreki/calendar"

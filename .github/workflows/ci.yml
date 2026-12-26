@@ -25,3 +25,16 @@ jobs:
           cd /tmp
           qreki 2033-12-22 | grep '閏11月1日'
           ruby -rqreki -e 'abort unless Qreki.to_date(2033, 11, 1, uruu: true) == Date.new(2033, 12, 22)'
+
+  reference:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+      - run: gem install when_exe -v 0.5.0 --no-document
+      - name: Compare dates with when_exe and .NET JapaneseLunisolarCalendar
+        run: |
+          pwsh -NoProfile -File spec/reference/dotnet.ps1 > "$RUNNER_TEMP/dotnet.txt"
+          ruby -Ilib spec/reference/compare.rb "$RUNNER_TEMP/dotnet.txt"

@@ -104,7 +104,7 @@ module Qreki
           upper = mid
         end
       end
-      noon - upper
+      noon - corrected_saku(upper)
     end
 
     def moon_phases(year, month = nil)
@@ -112,7 +112,15 @@ module Qreki
         start = midnight(date)
         before = elongation(start).div(180)
         after = elongation(start + 1).div(180)
-        result[date] = after.zero? ? "新月" : "満月" if before != after
+        next if before == after
+
+        if after.zero?
+          # A corrected conjunction can fall on the preceding civil day.
+          offset = calc_saku(start + 2).floor - start.floor
+          result[date + offset] = "新月"
+        else
+          result[date] = "満月"
+        end
       end
     end
 

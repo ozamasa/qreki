@@ -3,6 +3,7 @@
 Qreki converts between Gregorian dates and Japanese lunisolar dates.
 
 日本の旧暦、六曜、二十四節気、月齢などを計算する Ruby ライブラリです。
+高野英明氏の「旧暦計算サンプルプログラム」（`QREKI.AWK`）を Ruby に移植したものです。
 0.1.0 以降は Ruby 3.3 以上が必要です。CI の対象は 3.3、3.4、4.0 です。
 旧暦からの逆変換とコマンドライン機能は 0.1.0 で追加しました。
 0.2.0 では、旧暦の年・月の取得と、LunarDate による日付演算に対応しました。
@@ -173,10 +174,22 @@ qreki --lunar 2033-11-01 --leap    # 2033-12-22
 
 開発中はリポジトリのルートで `ruby -Ilib exe/qreki 2033-12-22` のように実行できます。
 
+## 外部資料との照合
+
+2017年2月の朔は、近似計算では27日0時0分35秒となり、日付が変わります。
+この朔に限り[国立天文台の暦要項](https://eco.mtk.nao.ac.jp/koyomi/yoko/2017/rekiyou173.html)の
+26日23時58分（日本時間、分単位）を採用します。0.2.0 と比べて、2月26日〜3月27日の旧暦日付が変わります。
+
+- 通常のテストでは、国立天文台「暦要項」の[朔弦望](https://eco.mtk.nao.ac.jp/koyomi/yoko/2026/rekiyou263.html)から抽出した2010〜2027年の朔・望の日付を照合します。朔の推算時刻は公表値との差が5分以内かも検査します。
+- CI の reference ジョブでは、1990〜2040年の全日について、旧暦の年・月・日と閏月の区別を [when_exe 0.5.0](https://rubygems.org/gems/when_exe/versions/0.5.0) の Japanese と [.NET JapaneseLunisolarCalendar](https://learn.microsoft.com/dotnet/api/system.globalization.japaneselunisolarcalendar) の両方と比較します。これらは利用時の依存関係には含めません。
+
 ## Development
 
     bundle install
     bundle exec rake
+
+国立天文台の照合データを更新する場合は、`ruby spec/reference/naoj.rb > /tmp/naoj.txt` で再取得し、
+`spec/reference/naoj.txt` との差分を確認してから置き換えます。CI は保存済みの値で検査します。
 
 ## Contributing
 
