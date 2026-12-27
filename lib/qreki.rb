@@ -148,13 +148,22 @@ module Qreki
     check_algorithm(algorithm)
 
     jd = ymdt2jd(year, mon, day, 0, 0, 0).floor
-    # Month 11 starts on the day of the conjunction, even before the solstice.
-    winter = mon < 11 ? year - 1 : year
-    months = solstice_months(winter, algorithm)
-    months = solstice_months(winter - 1, algorithm) if jd < months.first.first
+    months = winter_interval(year, mon, jd, algorithm).fetch(:months)
     start, lunar_year, leap, month = months.reverse_each.find { |row| row.first <= jd }
     [lunar_year, leap, month, jd - start + 1]
   end
+
+  # Month 11 starts on the day of the conjunction, even before the solstice.
+  def self.winter_interval(year, mon, jd, algorithm)
+    winter = mon < 11 ? year - 1 : year
+    interval = solstice_months(winter, algorithm)
+    if jd < interval[:months].first.first
+      winter -= 1
+      interval = solstice_months(winter, algorithm)
+    end
+    interval
+  end
+  private_class_method :winter_interval
 
   # Cache immutable month starts, separately for each astronomical model.
   def self.solstice_months(year, algorithm)
@@ -162,9 +171,11 @@ module Qreki
     key = [year, algorithm]
     return cache[key] if cache.key?(key)
 
-    first, limit = [year, year + 1].map do |y|
+    solstices = [year, year + 1].map do |y|
       december = ymdt2jd(y, 12, 31, 0, 0, 0)
-      solstice = calc_chu(december, 90, algorithm: algorithm)
+      calc_chu(december, 90, algorithm: algorithm)
+    end
+    first, limit = solstices.map do |solstice|
       calc_saku((solstice.floor + 1).to_f.prev_float, algorithm: algorithm).floor
     end
 
@@ -179,11 +190,13 @@ module Qreki
     raise RangeError, "invalid month boundary" unless (29..30).cover?(limit - starts.last)
     raise RangeError, "invalid solstice interval" unless [12, 13].include?(starts.size)
 
+    principal = {}
     if starts.size == 13
       # Only the first month without a principal term repeats its predecessor.
       leap_index = (1...starts.size).find do |i|
         finish = starts.fetch(i + 1, limit)
-        calc_chu(finish.to_f.prev_float, 30, algorithm: algorithm).floor < starts[i]
+        principal[i] = chu_with_longitude(finish.to_f.prev_float, 30, algorithm: algorithm).freeze
+        principal[i].first.floor < starts[i]
       end
       raise RangeError, "no intercalary month found" unless leap_index
     end
@@ -194,7 +207,8 @@ module Qreki
       [start, lunar_year, i == leap_index, (10 + offset) % 12 + 1].freeze
     end
     cache.shift if cache.size >= 16
-    cache[key] = months.freeze
+    cache[key] = { months: months.freeze, limit: limit, solstices: solstices.freeze,
+                   leap_index: leap_index, winter: year, principal: principal.freeze }.freeze
   end
   private_class_method :solstice_months
 
@@ -334,6 +348,11 @@ module Qreki
       raise RangeError, "cannot bracket the preceding new moon"
     end
 
+    solve_phase(left, right, low, high, 0, algorithm)
+  end
+  private_class_method :preceding_conjunction
+
+  def self.solve_phase(left, right, low, high, target, algorithm)
     # Secant steps converge quickly. Bisect when the next step would
     # leave the bracket or the secant has stopped making progress.
     x, fx = left, low
@@ -347,7 +366,7 @@ module Qreki
         probe = fy.negative? ? y.next_float : y.prev_float if probe == y
       end
       probe = (left + right) / 2.0 unless probe && probe > left && probe < right
-      value = elongation(probe, algorithm)
+      value = elongation(probe, algorithm) - target
       value -= 360 if value > 180
 
       if value.negative?
@@ -359,7 +378,7 @@ module Qreki
     end
     right
   end
-  private_class_method :preceding_conjunction
+  private_class_method :solve_phase
 
   # =========================================================================
   #  角度の正規化を行う。すなわち引数の範囲を ０≦θ＜３６０ にする。

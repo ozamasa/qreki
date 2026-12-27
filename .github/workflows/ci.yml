@@ -34,6 +34,8 @@ jobs:
         with:
           ruby-version: '3.4'
       - run: gem install when_exe -v 0.5.0 --no-document
+      - name: Compare lunar phases and solar terms with JPL DE440s (offline)
+        run: ruby -Ilib spec/reference/de440s.rb
       - name: Compare dates with when_exe and .NET JapaneseLunisolarCalendar
         run: |
           pwsh -NoProfile -File spec/reference/dotnet.ps1 > "$RUNNER_TEMP/dotnet.txt"

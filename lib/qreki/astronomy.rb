@@ -40,18 +40,25 @@ module Qreki
     ARCSECOND = RAD / 3600
     CENTURY_SECONDS = 86_400.0 * 36_525
 
-    def solar(t, algorithm)
-      year = 2000 + 100*t
-      return Qreki.longitude_sun(t) if algorithm == :original || !(1900...2100).cover?(year)
+    # Julian centuries at local midnight JST on Jan 1, 1900 and 2100.
+    PRECISE = ((2415020 - 2451544.875) / 36525...(2488069 - 2451544.875) / 36525)
 
-      tt = t + delta_t(year) / CENTURY_SECONDS
+    def correction(t)
+      # Keep fractional Julian years for the polynomial, including the
+      # few hours where a Julian year differs from the civil year.
+      delta_t((2000 + 100*t).clamp(1900.0, 2100.0.prev_float)) if PRECISE.cover?(t)
+    end
+
+    def solar(t, algorithm)
+      return Qreki.longitude_sun(t) if algorithm == :original || !PRECISE.cover?(t)
+
+      tt = t + correction(t) / CENTURY_SECONDS
       ((sun(tt) + nutation(tt)) / RAD) % 360
     end
 
     def angles(t, algorithm)
-      year = 2000 + 100*t
-      if algorithm == :precise && (1900...2100).cover?(year)
-        tt = t + delta_t(year) / CENTURY_SECONDS
+      if algorithm == :precise && PRECISE.cover?(t)
+        tt = t + correction(t) / CENTURY_SECONDS
         # Common nutation cancels. Mean lunar light travel time is 1.28 s.
         [(sun(tt) / RAD) % 360, (moon(tt - 1.28 / CENTURY_SECONDS) / RAD) % 360]
       else
@@ -79,13 +86,28 @@ module Qreki
       precession = t*(5028.79695 + t*(1.112 + t*(0.000077 - 0.00002353*t)))
       longitude = 0.0
       MOON_LONGITUDE.reverse_each do |rows|
-        longitude = longitude*t + rows.sum do |a, b, c, d, e, f|
-          a * Math.sin(b + t*(c + t*(d + t*(e + t*f))))
-        end
+        longitude = longitude*t + lunar_sum(rows, t)
       end
       mean = 0.0
       MOON_MEAN.reverse_each { |coefficient| mean = mean*t + coefficient }
       mean + (precession + longitude) * ARCSECOND
+    end
+
+    # Geocentric phase angle from the Sun-Earth-Moon triangle.
+    def illumination(t, elongation)
+      tt = t + correction(t).to_f / CENTURY_SECONDS
+      emitted = tt - 1.28 / CENTURY_SECONDS
+      latitude = lunar_sum(MOON_LATITUDE, emitted) * ARCSECOND
+      distance = lunar_sum(MOON_DISTANCE, emitted)
+      radius = earth(EARTH_RADIUS, tt / 10.0) * 149_597_870.7
+      cosine = Math.cos(latitude) * Math.cos(elongation * RAD)
+      sine = Math.sqrt([0.0, 1 - cosine*cosine].max)
+      phase = Math.atan2(radius*sine, distance - radius*cosine)
+      (1 + Math.cos(phase)) / 2
+    end
+
+    def lunar_sum(rows, t)
+      rows.sum { |a, b, c, d, e, f| a * Math.sin(b + t*(c + t*(d + t*(e + t*f)))) }
     end
 
     def nutation(t)

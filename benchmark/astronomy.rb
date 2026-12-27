@@ -28,3 +28,16 @@ measure("reverse x336") do
 end
 measure("sekki_list") { Qreki.sekki_list(2026) }
 measure("calendar month") { Qreki.calendar(2026,1) }
+measure("moon phases year") { Qreki.moon_phases(2026) }
+measure("moon phases month") { Qreki.moon_phases(2026, 2) }
+if Qreki.respond_to?(:moon_phase_times)
+  measure("four phases year") { Qreki.moon_phase_times(2026) }
+  measure("explain") { Qreki.explain(Date.new(2033, 12, 22)) }
+  measure("illumination x100") { 100.times { |i| Qreki.moon_illumination(Date.new(2026, 1, 1) + i) } }
+end
+if Qreki.respond_to?(:explain)
+  measure("explain 30 days") { 30.times { |i| Qreki.explain(Date.new(2033, 1, 1) + i) } }
+  measure("four phases year x10") { 10.times { Qreki.moon_phase_times(2026) } }
+  measure("solar terms year x10") { 10.times { Qreki.solar_term_times(2026) } }
+  measure("compare algorithms") { Qreki.compare_algorithms(2017) }
+end
