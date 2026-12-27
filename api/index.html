@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>qreki 0.4.1 APIリファレンス ｜ 月とこよみ</title>
+<title>qreki 0.5.0 APIリファレンス ｜ 月とこよみ</title>
 <meta name="description" content="Rubyで旧暦を扱うqrekiの使い方。新暦と旧暦の変換、閏月、日付の演算、繰り返しの指定を実行例で調べられます。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='17' fill='%23163947'/%3E%3Cpath d='M23 5A13 13 0 1 0 31 22A14 14 0 0 1 23 5' fill='%23f6cf83'/%3E%3C/svg%3E">
 <style>
@@ -20,13 +20,13 @@ section{margin-bottom:40px;scroll-margin-top:15px}article{border-top:1px solid #
 <header id="top"><a href="../">月とこよみ</a><nav><a href="../#lab">Rubyで試す</a><a href="https://github.com/ozamasa/qreki">GitHub</a><a href="https://rubygems.org/gems/qreki">RubyGems</a></nav></header>
 <main>
 <h1>qreki APIリファレンス</h1>
-<small>v0.4.1　／　Ruby 3.3 以上　／　日本標準時</small>
+<small>v0.5.0　／　Ruby 3.3 以上　／　日本標準時</small>
 <p>たとえば、旧暦の8月15日が新暦のいつになるかを調べるには、次のように書きます。</p>
 <pre>require "qreki"
 puts Qreki.to_date(2026, 8, 15)  <span># =&gt; 2026-09-25</span></pre>
 <p>以下の例では <code>require "qreki"</code> を省略しています。<code>.</code> はクラスやモジュールのメソッド、<code>#</code> はインスタンスのメソッドです。</p>
 <div class="layout">
-<aside><label for="query">APIを検索</label><input id="query" type="search" placeholder="例　月齢、next_month"><small id="count" aria-live="polite">全98項目</small>
+<aside><label for="query">APIを検索</label><input id="query" type="search" placeholder="例　月齢、next_month"><small id="count" aria-live="polite">全116項目</small>
 
 <a href="#Qreki">Qreki</a>
 
@@ -39,6 +39,8 @@ puts Qreki.to_date(2026, 8, 15)  <span># =&gt; 2026-09-25</span></pre>
 <a href="#Qreki_3a_3aQrk">Qrk</a>
 
 <a href="#Qreki_3a_3aSrk">Srk</a>
+
+<a href="#Qreki_3a_3aExplanation">Explanation</a>
 
 <a href="#_e5_a4_a9_e6_96_87_e8_a8_88_e7_ae_97">天文計算</a>
 
@@ -133,6 +135,42 @@ ELP/MPP02 DE405: longitude amplitudes &gt;= 0.01 arcsec. Nutation: first
 <span># =&gt; 1</span></pre>
 </article>
 
+<article id="Qreki_2ecompare_algorithms">
+<h3><a href="#Qreki_2ecompare_algorithms">Qreki.compare_algorithms(year)</a></h3>
+<p>同じ朔弦望と節気を二つの方式で計算します。標準方式の年を基準にします。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>year　Integer</code> 新暦年</dd>
+
+<dt>戻り値</dt>
+<dd><code>Array&lt;Hash&gt;</code> 名称、両時刻、差（標準方式から従来方式を引いた秒数）、日付差の有無</dd>
+
+</dl>
+<pre>Qreki.compare_algorithms(2017).select { |row| row[:date_changed] }
+<span># =&gt; [{:name =&gt; &quot;新月&quot;, :precise =&gt; 2017-02-26 23:58:21 +0900, :original =&gt; 2017-02-27 00:00:34 +0900, :difference_seconds =&gt; -133.41472601890564, :date_changed =&gt; true}]</span></pre>
+</article>
+
+<article id="Qreki_2edelta_t">
+<h3><a href="#Qreki_2edelta_t">Qreki.delta_t(date)</a></h3>
+<p>計算に使う地球時と世界時の差を秒で返します。将来は予測値です。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>date　Date / Time / DateTime</code> 観測時刻。日付は日本時間の正午。</dd>
+
+<dt>戻り値</dt>
+<dd><code>Float / nil</code> ΔTの秒数。補正対象外はnil。</dd>
+
+</dl>
+<pre>Qreki.delta_t(Date.new(2026, 1, 1))
+<span># =&gt; 75.07479371934046</span></pre>
+</article>
+
 <article id="Qreki_2eeto">
 <h3><a href="#Qreki_2eeto">Qreki.eto(date)</a></h3>
 <p>年・月・日の干支を :year、:month、:day で返します。年は立春、月は節入りで変わります。</p>
@@ -149,6 +187,24 @@ ELP/MPP02 DE405: longitude amplitudes &gt;= 0.01 arcsec. Nutation: first
 </dl>
 <pre>Qreki.eto(Date.new(2026, 2, 4))
 <span># =&gt; {:year =&gt; &quot;丙午&quot;, :month =&gt; &quot;庚寅&quot;, :day =&gt; &quot;己酉&quot;}</span></pre>
+</article>
+
+<article id="Qreki_2eexplain">
+<h3><a href="#Qreki_2eexplain">Qreki.explain(date)</a></h3>
+<p>旧暦の月と日を決めた朔、冬至、中気、閏月の判定過程を返します。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>date　Date</code> 調べる新暦日</dd>
+
+<dt>戻り値</dt>
+<dd><code>Qreki::Explanation</code> 旧暦日、月初と翌月の朔、冬至、月数、置閏理由と各月の中気</dd>
+
+</dl>
+<pre>Qreki.explain(Date.new(2033, 12, 22)).fetch(:reason)
+<span># =&gt; :first_without_chuki</span></pre>
 </article>
 
 <article id="Qreki_2ekou">
@@ -217,6 +273,24 @@ ELP/MPP02 DE405: longitude amplitudes &gt;= 0.01 arcsec. Nutation: first
 <span># =&gt; 384</span></pre>
 </article>
 
+<article id="Qreki_2elunation_length">
+<h3><a href="#Qreki_2elunation_length">Qreki.lunation_length(date)</a></h3>
+<p>指定時刻を含む朔望月の実際の長さを推算します。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>date　Date / Time / DateTime</code> 観測時刻。日付は日本時間の正午。</dd>
+
+<dt>戻り値</dt>
+<dd><code>Float</code> 直前の朔から次の朔までの日数</dd>
+
+</dl>
+<pre>Qreki.lunation_length(Date.new(2026, 2, 18))
+<span># =&gt; 29.557171204593033</span></pre>
+</article>
+
 <article id="Qreki_2emonthly">
 <h3><a href="#Qreki_2emonthly">Qreki.monthly(year, day:, missing_day: :skip, include_leap: true)</a></h3>
 <p>旧暦年の各月に指定した日を新暦で返します。閏月も含め、存在しない日は既定で除きます。</p>
@@ -249,20 +323,65 @@ ELP/MPP02 DE405: longitude amplitudes &gt;= 0.01 arcsec. Nutation: first
 
 <article id="Qreki_2emoon_age">
 <h3><a href="#Qreki_2emoon_age">Qreki.moon_age(date)</a></h3>
-<p>日本時間の正午の月齢を、直前の朔からの経過日数で返します。夕方以降に新月になる日は約29の場合があります。</p>
+<p>直前の朔からの経過日数です。日付だけなら日本時間の正午を使います。</p>
 
 
 <dl>
 
 <dt>引数</dt>
-<dd><code>date　Date</code> 新暦の日付</dd>
+<dd><code>date　Date / Time / DateTime</code> 新暦日または時刻</dd>
 
 <dt>戻り値</dt>
-<dd><code>Float</code> </dd>
+<dd><code>Float</code> 月齢（日）</dd>
 
 </dl>
-<pre>Qreki.moon_age(Date.new(2017, 2, 27)).round(3)
-<span># =&gt; 0.501</span></pre>
+<pre>Qreki.moon_age(Time.new(2017, 2, 27, 0, 0, 0, &quot;+09:00&quot;))
+<span># =&gt; 0.0011439695954322815</span></pre>
+</article>
+
+<article id="Qreki_2emoon_illumination">
+<h3><a href="#Qreki_2emoon_illumination">Qreki.moon_illumination(date)</a></h3>
+<p>地球の中心から見た月の輝面比を近似します。月食による暗さは含みません。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>date　Date / Time / DateTime</code> 観測時刻。日付は日本時間の正午。</dd>
+
+<dt>戻り値</dt>
+<dd><code>Float</code> 照らされた面積の割合（0〜1）</dd>
+
+</dl>
+<pre>Qreki.moon_illumination(Time.new(2026, 2, 17, 21, 0, 0, &quot;+09:00&quot;))
+<span># =&gt; 6.61923421406696e-05</span></pre>
+</article>
+
+<article id="Qreki_2emoon_phase_times">
+<h3><a href="#Qreki_2emoon_phase_times">Qreki.moon_phase_times(year, month = nil, algorithm: :precise)</a></h3>
+<p>朔・上弦・望・下弦の瞬間を日本時間で返します。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>year　Integer</code> 新暦年</dd>
+
+<dt>引数</dt>
+<dd><code>month　Integer / nil</code> 新暦月。省略すると一年分。</dd>
+
+<dt>引数</dt>
+<dd><code>algorithm　Symbol</code> :precise または :original</dd>
+
+<dt>戻り値</dt>
+<dd><code>Hash{Time =&gt; String}</code> 時刻順の新月・上弦・満月・下弦</dd>
+
+<dt>例外</dt>
+<dd><code>ArgumentError</code> 未対応の計算方式を指定した場合。</dd>
+
+</dl>
+<pre>Qreki.moon_phase_times(2026, 2)
+<span># =&gt; {2026-02-02 07:09:08 +0900 =&gt; &quot;満月&quot;, 2026-02-09 21:43:00 +0900 =&gt; &quot;下弦&quot;, 2026-02-17 21:01:02 +0900 =&gt; &quot;新月&quot;, 2026-02-24 21:27:30 +0900 =&gt; &quot;上弦&quot;}</span></pre>
 </article>
 
 <article id="Qreki_2emoon_phases">
@@ -279,14 +398,74 @@ ELP/MPP02 DE405: longitude amplitudes &gt;= 0.01 arcsec. Nutation: first
 <dd><code>month　Integer / nil</code> 新暦月。省略すると一年分。</dd>
 
 <dt>戻り値</dt>
-<dd><code>Hash{Date =&gt; String}</code> </dd>
-
-<dt>例外</dt>
-<dd><code>ArgumentError</code> 月が範囲外の場合。</dd>
+<dd><code>Hash{Date =&gt; String}</code> 日本時間の日付と新月・満月の名前</dd>
 
 </dl>
 <pre>Qreki.moon_phases(2017, 2)
 <span># =&gt; {2017-02-11 =&gt; &quot;満月&quot;, 2017-02-26 =&gt; &quot;新月&quot;}</span></pre>
+</article>
+
+<article id="Qreki_2enear_midnight">
+<h3><a href="#Qreki_2enear_midnight">Qreki.near_midnight(year, minutes: 5, algorithm: :precise)</a></h3>
+<p>日本時間の午前0時に近い朔弦望と二十四節気を抽出します。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>year　Integer</code> 新暦年</dd>
+
+<dt>引数</dt>
+<dd><code>minutes　Numeric</code> 午前0時の前後何分を含めるか（0〜720）</dd>
+
+<dt>引数</dt>
+<dd><code>algorithm　Symbol</code> :precise または :original</dd>
+
+<dt>戻り値</dt>
+<dd><code>Array&lt;Hash&gt;</code> 名称、時刻、最寄りの午前0時からの秒数（前は負）</dd>
+
+<dt>例外</dt>
+<dd><code>ArgumentError</code> 分数または計算方式が範囲外の場合。</dd>
+
+</dl>
+<pre>Qreki.near_midnight(2017, minutes: 2)
+<span># =&gt; [{:name =&gt; &quot;新月&quot;, :time =&gt; 2017-02-26 23:58:21 +0900, :seconds =&gt; -98.83897304534912}]</span></pre>
+</article>
+
+<article id="Qreki_2enext_full_moon">
+<h3><a href="#Qreki_2enext_full_moon">Qreki.next_full_moon(after)</a></h3>
+<p>指定時刻より後の最初の満月を求めます。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>after　Date / Time / DateTime</code> 起点。日付は日本時間の午前0時。</dd>
+
+<dt>戻り値</dt>
+<dd><code>Time</code> 次の満月の日本時間</dd>
+
+</dl>
+<pre>Qreki.next_full_moon(Date.new(2026, 2, 1))
+<span># =&gt; 2026-02-02 07:09:08 +0900</span></pre>
+</article>
+
+<article id="Qreki_2enext_new_moon">
+<h3><a href="#Qreki_2enext_new_moon">Qreki.next_new_moon(after)</a></h3>
+<p>指定時刻より後の最初の新月を求めます。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>after　Date / Time / DateTime</code> 起点。日付は日本時間の午前0時。</dd>
+
+<dt>戻り値</dt>
+<dd><code>Time</code> 次の新月の日本時間</dd>
+
+</dl>
+<pre>Qreki.next_new_moon(Date.new(2026, 2, 1))
+<span># =&gt; 2026-02-17 21:01:02 +0900</span></pre>
 </article>
 
 <article id="Qreki_2enext_occurrence">
@@ -476,6 +655,30 @@ ELP/MPP02 DE405: longitude amplitudes &gt;= 0.01 arcsec. Nutation: first
 </dl>
 <pre>Qreki.shuubun(2026).day
 <span># =&gt; 23</span></pre>
+</article>
+
+<article id="Qreki_2esolar_term_times">
+<h3><a href="#Qreki_2esolar_term_times">Qreki.solar_term_times(year, algorithm: :precise)</a></h3>
+<p>日本時間の二十四節気の瞬間を新暦年ごとに返します。</p>
+
+
+<dl>
+
+<dt>引数</dt>
+<dd><code>year　Integer</code> 新暦年</dd>
+
+<dt>引数</dt>
+<dd><code>algorithm　Symbol</code> :precise または :original</dd>
+
+<dt>戻り値</dt>
+<dd><code>Hash{Time =&gt; String}</code> 時刻順の節気名</dd>
+
+<dt>例外</dt>
+<dd><code>ArgumentError</code> 未対応の計算方式を指定した場合。</dd>
+
+</dl>
+<pre>Qreki.solar_term_times(2026).key(&quot;冬至&quot;)
+<span># =&gt; 2026-12-22 05:50:08 +0900</span></pre>
 </article>
 
 <article id="Qreki_2eto_date">
@@ -1766,6 +1969,132 @@ ELP/MPP02 DE405: longitude amplitudes &gt;= 0.01 arcsec. Nutation: first
 
 <a href="#top">ページ上部へ ↑</a></section>
 
+<section id="Qreki_3a_3aExplanation">
+<h2>Qreki::Explanation</h2>
+<p>旧暦の計算根拠。Hash のキーと読み取り用メソッドの両方で参照できます。</p>
+
+<article id="Qreki_3a_3aExplanation_23leap_month">
+<h3><a href="#Qreki_3a_3aExplanation_23leap_month">Qreki::Explanation#leap_month</a></h3>
+<p>冬至から次の冬至までの閏月、なければnilを返します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Hash / nil</code> 冬至から次の冬至までの閏月、なければnil</dd>
+
+</dl>
+<pre>Qreki.explain(Date.new(2033, 12, 22)).leap_month
+<span># =&gt; {:year =&gt; 2033, :month =&gt; 11, :leap =&gt; true, :first_date =&gt; 2033-12-22, :last_date =&gt; 2034-01-19, :chuki =&gt; {}}</span></pre>
+</article>
+
+<article id="Qreki_3a_3aExplanation_23lunar_date">
+<h3><a href="#Qreki_3a_3aExplanation_23lunar_date">Qreki::Explanation#lunar_date</a></h3>
+<p>判定した旧暦日を返します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>LunarDate</code> 判定した旧暦日</dd>
+
+</dl>
+<pre>Qreki.explain(Date.new(2033, 12, 22)).lunar_date
+<span># =&gt; 2033年閏11月1日</span></pre>
+</article>
+
+<article id="Qreki_3a_3aExplanation_23months">
+<h3><a href="#Qreki_3a_3aExplanation_23months">Qreki::Explanation#months</a></h3>
+<p>冬至月から次の冬至月の直前までの全月を返します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Array</code> 冬至月から次の冬至月の直前までの全月</dd>
+
+</dl>
+<pre>Qreki.explain(Date.new(2033, 12, 22)).months
+<span># =&gt; [{:year =&gt; 2033, :month =&gt; 11, :leap =&gt; false, :first_date =&gt; 2033-11-22, :last_date =&gt; 2033-12-21, :chuki =&gt; {2033-11-22 09:16:00 +0900 =&gt; &quot;小雪&quot;, 2033-12-21 22:45:50 +0900 =&gt; &quot;冬至&quot;}}, {:year =&gt; 2033, :month =&gt; 11, :leap =&gt; true, :first_date =&gt; 2033-12-22, :last_date =&gt; 2034-01-19, :chuki =&gt; {}}, {:year =&gt; 2033, :month =&gt; 12, :leap =&gt; false, :first_date =&gt; 2034-01-20, :last_date =&gt; 2034-02-18, :chuki =&gt; {2034-01-20 09:27:07 +0900 =&gt; &quot;大寒&quot;, 2034-02-18 23:30:01 +0900 =&gt; &quot;雨水&quot;}}, {:year =&gt; 2034, :month =&gt; 1, :leap =&gt; false, :first_date =&gt; 2034-02-19, :last_date =&gt; 2034-03-19, :chuki =&gt; {}}, {:year =&gt; 2034, :month =&gt; 2, :leap =&gt; false, :first_date =&gt; 2034-03-20, :last_date =&gt; 2034-04-18, :chuki =&gt; {2034-03-20 22:17:19 +0900 =&gt; &quot;春分&quot;}}, {:year =&gt; 2034, :month =&gt; 3, :leap =&gt; false, :first_date =&gt; 2034-04-19, :last_date =&gt; 2034-05-17, :chuki =&gt; {2034-04-20 09:03:33 +0900 =&gt; &quot;穀雨&quot;}}, {:year =&gt; 2034, :month =&gt; 4, :leap =&gt; false, :first_date =&gt; 2034-05-18, :last_date =&gt; 2034-06-15, :chuki =&gt; {2034-05-21 07:56:43 +0900 =&gt; &quot;小満&quot;}}, {:year =&gt; 2034, :month =&gt; 5, :leap =&gt; false, :first_date =&gt; 2034-06-16, :last_date =&gt; 2034-07-15, :chuki =&gt; {2034-06-21 15:44:02 +0900 =&gt; &quot;夏至&quot;}}, {:year =&gt; 2034, :month =&gt; 6, :leap =&gt; false, :first_date =&gt; 2034-07-16, :last_date =&gt; 2034-08-13, :chuki =&gt; {2034-07-23 02:36:11 +0900 =&gt; &quot;大暑&quot;}}, {:year =&gt; 2034, :month =&gt; 7, :leap =&gt; false, :first_date =&gt; 2034-08-14, :last_date =&gt; 2034-09-12, :chuki =&gt; {2034-08-23 09:47:35 +0900 =&gt; &quot;処暑&quot;}}, {:year =&gt; 2034, :month =&gt; 8, :leap =&gt; false, :first_date =&gt; 2034-09-13, :last_date =&gt; 2034-10-11, :chuki =&gt; {2034-09-23 07:39:24 +0900 =&gt; &quot;秋分&quot;}}, {:year =&gt; 2034, :month =&gt; 9, :leap =&gt; false, :first_date =&gt; 2034-10-12, :last_date =&gt; 2034-11-10, :chuki =&gt; {2034-10-23 17:16:17 +0900 =&gt; &quot;霜降&quot;}}, {:year =&gt; 2034, :month =&gt; 10, :leap =&gt; false, :first_date =&gt; 2034-11-11, :last_date =&gt; 2034-12-10, :chuki =&gt; {2034-11-22 15:04:47 +0900 =&gt; &quot;小雪&quot;}}]</span></pre>
+</article>
+
+<article id="Qreki_3a_3aExplanation_23new_moon">
+<h3><a href="#Qreki_3a_3aExplanation_23new_moon">Qreki::Explanation#new_moon</a></h3>
+<p>旧暦月が始まる日の朔を返します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Time</code> 旧暦月が始まる日の朔</dd>
+
+</dl>
+<pre>Qreki.explain(Date.new(2033, 12, 22)).new_moon
+<span># =&gt; 2033-12-22 03:46:18 +0900</span></pre>
+</article>
+
+<article id="Qreki_3a_3aExplanation_23next_new_moon">
+<h3><a href="#Qreki_3a_3aExplanation_23next_new_moon">Qreki::Explanation#next_new_moon</a></h3>
+<p>翌月が始まる日の朔を返します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Time</code> 翌月が始まる日の朔</dd>
+
+</dl>
+<pre>Qreki.explain(Date.new(2033, 12, 22)).next_new_moon
+<span># =&gt; 2034-01-20 19:01:23 +0900</span></pre>
+</article>
+
+<article id="Qreki_3a_3aExplanation_23principal_terms">
+<h3><a href="#Qreki_3a_3aExplanation_23principal_terms">Qreki::Explanation#principal_terms</a></h3>
+<p>対象月に入る中気の時刻と名称を返します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Hash</code> 対象月に入る中気の時刻と名称</dd>
+
+</dl>
+<pre>Qreki.explain(Date.new(2033, 12, 22)).principal_terms
+<span># =&gt; {}</span></pre>
+</article>
+
+<article id="Qreki_3a_3aExplanation_23reason">
+<h3><a href="#Qreki_3a_3aExplanation_23reason">Qreki::Explanation#reason</a></h3>
+<p>閏月判定の理由を返します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Symbol</code> 閏月判定の理由</dd>
+
+</dl>
+<pre>Qreki.explain(Date.new(2033, 12, 22)).reason
+<span># =&gt; :first_without_chuki</span></pre>
+</article>
+
+<article id="Qreki_3a_3aExplanation_23winter_solstices">
+<h3><a href="#Qreki_3a_3aExplanation_23winter_solstices">Qreki::Explanation#winter_solstices</a></h3>
+<p>判定に使った二つの冬至を返します。</p>
+
+
+<dl>
+
+<dt>戻り値</dt>
+<dd><code>Array</code> 判定に使った二つの冬至</dd>
+
+</dl>
+<pre>Qreki.explain(Date.new(2033, 12, 22)).winter_solstices
+<span># =&gt; [2033-12-21 22:45:50 +0900, 2034-12-22 04:33:49 +0900]</span></pre>
+</article>
+
+<a href="#top">ページ上部へ ↑</a></section>
+
 <section id="_e5_a4_a9_e6_96_87_e8_a8_88_e7_ae_97">
 <h2>天文計算</h2>
 <p>移植元の計算を調べるための低水準APIです。通常の日付変換には Qreki.calc と Qreki.to_date を使います。</p>
@@ -1959,7 +2288,7 @@ ELP/MPP02 DE405: longitude amplitudes &gt;= 0.01 arcsec. Nutation: first
 <a href="#top">ページ上部へ ↑</a></section>
 
 </div></div></main>
-<footer>qreki 0.4.1 のYARDコメントから生成。天文計算は近似値です。<a href="https://github.com/ozamasa/qreki#readme">計算の基準と検証範囲</a></footer>
+<footer>qreki 0.5.0 のYARDコメントから生成。天文計算は近似値です。<a href="https://github.com/ozamasa/qreki#readme">計算の基準と検証範囲</a></footer>
 <script>
 const query=document.querySelector('#query'), sections=[...document.querySelectorAll('section')];
 function filter(){
