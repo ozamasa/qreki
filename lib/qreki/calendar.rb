@@ -151,11 +151,12 @@ module Qreki
     end
 
     # 指定日にあたる七十二候の名前を返します。
-    # @param date [Date] 新暦の日付
+    # @param date [Date,Time,DateTime] 新暦の日付。時刻は日本時間の日付に変換。
     # @return [String] 指定日にあたる七十二候の名前を返します。
     # @example
     #   Qreki.kou(Date.new(2026, 2, 4))
     def kou(date)
+      date = jst_date(date)
       SEASONS[((solar_angle(date + 1) - 315) % 360).div(5)]
     end
 
@@ -185,11 +186,12 @@ module Qreki
     end
 
     # 年・月・日の干支を :year、:month、:day で返します。年は立春、月は節入りで変わります。
-    # @param date [Date] 新暦の日付
+    # @param date [Date,Time,DateTime] 新暦の日付。時刻は日本時間の日付に変換。
     # @return [Hash{Symbol => String}] 年・月・日の干支を :year、:month、:day で返します。年は立春、月は節入りで変わります。
     # @example
     #   Qreki.eto(Date.new(2026, 2, 4))
     def eto(date)
+      date = jst_date(date)
       # Solar year starts at 315 degrees, months at each subsequent 30 degrees.
       index = ((solar_angle(date + 1) - 315) % 360).div(30)
       year = date.year
@@ -383,12 +385,12 @@ module Qreki
     end
 
     # 旧暦の月と日を決めた朔、冬至、中気、閏月の判定過程を返します。
-    # @param date [Date] 調べる新暦日
+    # @param date [Date,Time,DateTime] 調べる新暦日。時刻は日本時間の日付に変換。
     # @return [Qreki::Explanation] 旧暦日、月初と翌月の朔、冬至、月数、置閏理由と各月の中気
     # @example
     #   Qreki.explain(Date.new(2033, 12, 22)).fetch(:reason)
     def explain(date)
-      date = date.to_date
+      date = jst_date(date)
       jd = midnight(date).floor
       interval = winter_interval(date.year, date.month, jd, :precise)
       index = interval[:months].rindex { |row| row.first <= jd }
@@ -474,6 +476,15 @@ module Qreki
         solar_term_times(year, algorithm: algorithm).to_a).sort_by(&:first)
     end
 
+    def jst_date(value)
+      case value
+      when Time then value.getlocal("+09:00").to_date
+      when DateTime then value.new_offset("+09:00").to_date
+      when Date then value
+      else raise ArgumentError, "expected Date, Time or DateTime"
+      end
+    end
+
     def observation_jd(date, hour = 12)
       case date
       when Time then Astronomy::UNIX_MIDNIGHT + date.to_r / Astronomy::SECONDS_PER_DAY
@@ -551,7 +562,7 @@ module Qreki
     end
 
     def dates(year, month = nil)
-      raise ArgumentError, "invalid month" unless month.nil? || (1..12).include?(month)
+      raise ArgumentError, "invalid month" unless month.nil? || (month.is_a?(Integer) && month.between?(1, 12))
 
       first = Date.new(year, month || 1, 1)
       first...(first >> (month ? 1 : 12))

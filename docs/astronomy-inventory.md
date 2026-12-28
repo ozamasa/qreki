@@ -640,7 +640,7 @@ date = first - 1
 ### `dates`
 
 ```ruby
-raise ArgumentError, "invalid month" unless month.nil? || (1..12).include?(month)
+raise ArgumentError, "invalid month" unless month.nil? || (month.is_a?(Integer) && month.between?(1, 12))
 first = Date.new(year, month || 1, 1)
 first...(first >> (month ? 1 : 12))
 

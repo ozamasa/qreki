@@ -23,7 +23,7 @@ module Qreki
     # 起点より後に初めて来る旧暦の指定日を探します。期間内に該当しなければ nil です。
     # @param month [Integer] 月（1〜12）
     # @param day [Integer] 日
-    # @param after [Date] この新暦日の翌日から検索。省略時は日本時間の今日。
+    # @param after [Date,Time,DateTime] 日本時間で指定日の翌日から検索。省略時は日本時間の今日。
     # @param uruu [Boolean] 閏月なら true。通常月は false。
     # @param leap_month [Symbol] 閏月がないとき :skip は除外、:regular は同じ番号の通常月を使用。
     # @param missing_day [Symbol] 30日がないとき :skip は除外、:last_day は29日を使用。
@@ -35,7 +35,7 @@ module Qreki
     def next_occurrence(month, day, after: Time.now.getlocal("+09:00").to_date,
                         uruu: false, leap_month: :skip, missing_day: :skip, within: 100)
       validate_recurrence(month, day, uruu, leap_month, missing_day)
-      raise ArgumentError, "expected a date" unless after.is_a?(Date)
+      after = jst_date(after)
       raise ArgumentError, "invalid search length" unless within.is_a?(Integer) && within.positive?
 
       first = calc_from_date(after).year

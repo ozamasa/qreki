@@ -119,7 +119,11 @@ info[:months].map { |m| [m[:first_date], m[:month], m[:leap], m[:chuki].values] 
 info[:reason]                  # => :first_without_chuki
 ```
 
-Time と DateTime は時差を含めて扱います。Date は月齢・輝面比・朔望月の長さでは日本時間の正午、
+日付を扱う `calc_from_date`、`LunarDate.from_date`、`explain`、`eto`、`kou`、`next_occurrence` では、
+Time と DateTime を日本時間に換算してから日付を取り出します。Date はそのまま使います。
+`next_occurrence` は日本時間で指定日の翌日から探します。
+
+月相など時刻を扱う計算では、Time と DateTime は時差を含めて扱います。Date は月齢・輝面比・朔望月の長さでは日本時間の正午、
 次の新月・満月の探索では午前0時を表します。moon_phase_times の月を省略すると通年分を返します。
 
 冬至を含む月から次の冬至を含む月の直前までが12か月なら、閏月はありません（`:twelve_months`）。

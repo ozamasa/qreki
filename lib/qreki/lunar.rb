@@ -278,7 +278,7 @@ module Qreki
     end
 
     # 新暦の日付を旧暦の日付に変換します。
-    # @param date [Date] 新暦の日付
+    # @param date [Date,Time,DateTime] 新暦の日付。時刻は日本時間の日付に変換。
     # @return [Qreki::LunarDate] 新暦の日付を旧暦の日付に変換します。
     # @example
     #   Qreki::LunarDate.from_date(Date.new(2033, 12, 22))

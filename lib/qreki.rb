@@ -104,13 +104,14 @@ module Qreki
   end
 
   # 新暦の Date から旧暦と暦注を求めます。
-  # @param tm [Date] 新暦の日付
+  # @param tm [Date,Time,DateTime] 新暦の日付。時刻は日本時間の日付に変換。
   # @param algorithm [Symbol] :precise は時刻と黄経を補正、:original は従来の天文近似式を使用。
   # @return [Qreki::Qrk] 新暦の Date から旧暦と暦注を求めます。
   # @raise [ArgumentError] 未対応の計算方式を指定した場合。
   # @example
   #   Qreki.calc_from_date(Date.new(2026, 2, 17)).month_name
   def self.calc_from_date(tm, algorithm: :precise)
+    tm = jst_date(tm)
     array = calc_kyureki(tm.year, tm.month, tm.day, algorithm: algorithm)
     record_for(tm, array, algorithm: algorithm)
   end
