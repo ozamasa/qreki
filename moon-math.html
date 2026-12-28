@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:; worker-src blob:">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzNCIgaGVpZ2h0PSIzNCIgdmlld0JveD0iMCAwIDM2IDM2Ij48Y2lyY2xlIGN4PSIxOCIgY3k9IjE4IiByPSIxNyIgZmlsbD0iIzE2Mzk0NyIvPjxwYXRoIGQ9Ik0yMyA1QTEzIDEzIDAgMSAwIDMxIDIyQTE0IDE0IDAgMCAxIDIzIDUiIGZpbGw9IiNmNmNmODMiLz48cGF0aCBkPSJNMjMgOWwxIDQgNCAxLTQgMS0xIDQtMS00LTQtMSA0LTF6IiBmaWxsPSIjZmZmIi8+PC9zdmc+">
+<title>月の位置を計算する「6.289度」はどこから来たのか ｜ 月とこよみ</title>
+<meta name="description" content="1914年の天体観測の分析から、旧暦を求めるRubyのコードまで。月の位置を決める数値を一緒に計算してみましょう。">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f6f0;color:#172e39;font:16px/1.95 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;--serif:"Hiragino Mincho ProN","Yu Mincho",serif}header,main,footer{width:min(90%,780px);margin:auto}header,.brand,.line,.steps{display:flex;align-items:center;justify-content:space-between}header{height:82px;border-bottom:1px solid #d4dbd3;font-size:14px}.brand,h1,h2{font-family:var(--serif);font-weight:600}.brand{gap:9px;font-size:22px;color:#172e39}.brand small{font:italic 17px Georgia;color:#617774}a{color:#11645d;text-underline-offset:4px}header a{text-decoration:none}a:hover{text-decoration:underline}h1{font-size:clamp(29px,5vw,46px);line-height:1.35;letter-spacing:.045em;margin:42px 0 18px}h2{font-size:clamp(22px,4vw,28px);line-height:1.6;margin:42px 0 12px}p{margin:0 0 1em}.lead{font-size:18px}strong{color:#125850}.sky{margin:26px 0 12px;padding:26px 32px;background:radial-gradient(ellipse at 80% 33%,#405e74,transparent 42%),linear-gradient(125deg,#102739,#193e53);color:#fffdf4;border-radius:18px}.line{min-height:160px}.line h3{font:600 clamp(23px,4vw,36px)/1.6 var(--serif);margin:4px 0}.line svg{width:32%;max-width:195px}.line span{color:#ffe0a3}.line small{font-size:15px;color:#c6d7df}.sky input{width:100%;accent-color:#ffd689;cursor:pointer;margin:10px 0;display:block}.steps{flex-wrap:wrap;gap:5px}.steps button{font:inherit;font-size:14px;border-radius:20px;border:1px solid #ffffff60;color:white;background:transparent;padding:4px 13px;cursor:pointer}.steps button:hover,.steps [aria-pressed=true]{background:#f7d898;color:#102739}.sky a{color:#ffe0a3;display:inline-block;margin-top:18px}.hint,footer{font-size:14px;color:#53666a}.hint{line-height:1.75}table{border-collapse:collapse;width:100%;font-size:15px;margin:20px 0}th,td{padding:11px 12px;text-align:left;border-bottom:1px solid #d8dfd9}th{background:#e8eee7}aside{padding:20px 24px;border:1px solid #e1dfd4;border-radius:14px;background:#fffefa;margin:18px 0}aside b{display:block;font-size:14px}aside i{display:block;background:#28756c;height:14px;border-radius:3px;margin:6px 0 15px}aside i:first-of-type{background:#ca9444;width:97.02%}aside p{margin:0}footer{margin:42px auto;padding:20px 0;border-top:1px solid #d8dfd9}footer a{display:inline-block;margin-right:14px}.go{display:inline-block;color:white;background:#16655f;text-decoration:none;padding:8px 20px;border-radius:9px}
+@media(max-width:580px){header{height:64px;font-size:13px}.brand{font-size:18px}.brand small{display:none}h1{margin-top:27px}.lead{font-size:16px}.sky{padding:14px}.line{min-height:123px}.line small,.line span{font-size:13px}.steps button{font-size:12px;padding:4px 8px}.sky a{font-size:14px}th,td{font-size:13px;padding:9px 6px}aside{padding:14px}.line h3{font-size:21px}h2{margin-top:32px}}
+.lab{background:#153747;color:#fff;padding:clamp(16px,4vw,32px);border-radius:18px;margin:24px 0;font-variant-numeric:tabular-nums}
+.lab output{color:#ffda91;font:clamp(21px,4.8vw,34px) Georgia,serif;display:block;margin:12px 0}
+.lab label{display:block;cursor:pointer;padding:5px 0}.lab input{accent-color:#ffc76d;width:18px;height:18px;vertical-align:middle}
+.eq{padding:12px 18px;background:#e8eee8;border-left:3px solid #287165;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+summary{cursor:pointer;color:#125850;font-weight:bold}details{padding:12px 0}details p{margin:10px 0}
+.kicker{color:#16655f;font-size:14px;margin:32px 0 0}h1{margin-top:10px}footer{overflow-wrap:anywhere}
+</style>
+<header><a class="brand" href="index.html"><svg width="34" height="34" viewBox="0 0 36 36"><circle cx="18" cy="18" r="17" fill="#163947"/><path d="M23 5A13 13 0 1 0 31 22A14 14 0 0 1 23 5" fill="#f6cf83"/><path d="M23 9l1 4 4 1-4 1-1 4-1-4-4-1 4-1z" fill="#fff"/></svg>月とこよみ <small>qreki</small></a><a href="index.html">暦に戻る →</a></header>
+<main>
+<p class="kicker">旧暦の計算をたどる　／　月の黄経</p>
+<h1>月の位置を計算する「6.289度」はどこから来たのか</h1>
+<p class="lead">月が毎日同じ速さで空を進むとしたら、今日の位置から明日の位置を計算するのは簡単です。ところが実際の月は、地球に近づくと速く、遠ざかると遅くなります。</p>
+<p>旧暦のひと月は、新月を含む日から始まります。新月の瞬間を知るには、地球から見た月と太陽の位置を、黄道に沿って測った角度「黄経」で比べます。二つの角度がそろうのが真夜中の前か後かで、月の初日が変わることもあります。</p>
+<p>月の進み遅れを表す、いちばん大きな波を取り出してみましょう。角度を度で表し、係数を丸めるとこうなります。</p>
+<p class="eq">月の黄経 ≈ 平均の黄経 ＋ <b>6.289°</b> × sin(<i>l</i>) ＋ ほかの波</p>
+<p><i>l</i> は、月が地球に最も近づく地点を基準に、一周で360度進むようにした角度です。90度のとき、この波だけで月は平均の位置より約6.289度先に、270度のときは同じだけ後ろに来ます。</p>
+<p>この <strong>6.289</strong> は、円周率のように数学で決まるのでしょうか。旧暦を計算するRubyライブラリ「qreki」の係数を、古い論文までさかのぼってみました。</p>
+<h2>1914年、二つの答えが出た</h2>
+<p>天文学者アーネスト・ブラウンは、<a href="https://articles.adsabs.harvard.edu/pdf/1914MNRAS..74..396B#page=26">1914年の論文の421ページ</a>で、二つの観測系列を別々に計算しました。ここからは小さな角度を扱うため、1度を3,600等分した「秒角（″）」を使います。</p>
+<table><thead><tr><th>系列</th><th>補正前</th><th>補正後</th></tr></thead><tbody>
+<tr><td>Airy</td><td>22639.500″</td><td>22639.542″</td></tr>
+<tr><td>Hansen</td><td>22640.168″</td><td>22639.549″</td></tr></tbody></table>
+<details><summary>原論文の表を一行ずつ足してみる</summary>
+<p>Airy 系列（秒角）</p><p class="eq">22639.500 ＋ 0.200 − 0.033 ＋ 0.001 − 0.005 − 0.128 ＋ 0.007 ＝ 22639.542</p>
+<p>Hansen 系列（秒角）</p><p class="eq">22640.168 − 0.548 − 0.200 ＋ 0.032 ＋ 0.045 ＋ 0.009 ＋ 0.043 ＋ 0.000 ＝ 22639.549</p></details>
+<p>二つの平均は 22639.5455″。ブラウンは平均の確率誤差をおよそ0.02″と見積もり、<strong>22639.55″</strong> を採用しました。3,600で割ると約6.28876度。もう冒頭の数字が見えてきました。</p>
+<p>1983年に発表された<a href="https://articles.adsabs.harvard.edu/pdf/1983A%26A...124...50C#page=2">月運動理論ELPの論文の表1</a>にも、同じ値が初期値として載っています。数値と定義は一致しますが、この二つの資料の間で値がどう引き継がれたかは確認できていません。</p>
+<h2>もう一つの数、412529.61</h2>
+<p>ELPでは、この波の振幅の半分を <i>E</i> と呼びます。振幅はその2倍。ところが計算では、<i>E</i> をラジアンで入力し、振幅を秒角で出します。そこで単位をそろえます。</p>
+<p class="eq">半周 ＝ π ラジアン ＝ 180度 ＝ 648000秒角</p>
+<p>入力が1ラジアン増えたときに振幅が何秒角増えるか。この変化の割合を式にすると、係数表の数字が現れます。</p>
+<p class="eq">2 × 648000 ÷ π ＝ 412529.612494…</p>
+<p>小数第2位まで丸めると <strong>412529.61</strong>。この値は、月を一度も観測せずに導けます。入力も出力も秒角で書けば、同じ関係を「2倍」のひと言で表せます。</p>
+<h2>どのデータに合わせると、どこが変わる？</h2>
+<p>ELP/MPP02には、基準値に加える補正があります。米国のジェット推進研究所（JPL）が計算した天体の位置の表「数値暦」と、地球から月にレーザーを当てて往復時間を測る「月レーザー測距」。合わせるデータを選んでみてください。</p>
+<div class="lab">
+<label><input type="radio" name="fit" value="-0.00006" checked> JPLの数値暦（qrekiの設定）</label>
+<label><input type="radio" name="fit" value="0.00005"> 月レーザー測距</label>
+<div aria-live="polite"><div id="formula">22639.55 ＋ 2 × (0.01789 − 0.00006)</div>
+<output id="answer">22639.58566″</output><div id="deg">6.28877379°</div></div></div>
+<p>0.01789″ と切り替えた補正値は、<a href="https://github.com/ytliu0/ElpMpp02/blob/master/ElpMpp02.cpp">公開されているモデルの入力値</a>です。どちらを選んでも小数第3位まで丸めれば6.289度。もっと細かく見ると、二つの違いが分かります。</p>
+<p>qrekiの表に入っているのは <b>22639.585659999782</b>。途中で412529.61に丸めてから計算したために末尾が変わります。桁が多いからといって、望遠鏡でそこまで測れたわけではありません。</p>
+<h2>波を全部足すと正確になる？</h2>
+<p>今回調べた月黄経の表には13,757項あります。月まで光が進む時間を距離に応じて計算する試験版で、足す項の数だけを変えました。1900〜2099年の新月・上弦・満月・下弦、計9,895件の時刻をJPLの数値暦 DE440s と地球時で比べた結果です。</p>
+<table><thead><tr><th>項数</th><th>ずれの平均</th><th>最大のずれ</th></tr></thead><tbody>
+<tr><td>488</td><td>0.164秒</td><td>0.871秒</td></tr><tr><td>1,087</td><td>0.103秒</td><td>0.328秒</td></tr><tr><td>13,757</td><td>0.116秒</td><td>0.296秒</td></tr></tbody></table>
+<p>ここでの「秒」は時間です。早い場合も遅い場合も、ずれの大きさを数えました。全項を足すと最大のずれは小さくなります。一方、平均では1,087項の方が小さくなりました。全項では9,895件中9,858件が早い側にずれており、その理由はまだ分かっていません。</p>
+<h2>そもそも、6.289度を使わずに月を動かせる？</h2>
+<p>地球・月・太陽の引力だけを使って、Rubyで月を動かす実験もしました。最初に位置と速度を与え、1時間ずつ運動方程式を解いていきます。途中で位置を教え直すことはしません。</p>
+<p>開始日を変えて12回試すと、次の新月の時刻は平均で約0.87秒のずれ。各試行を1年間続けると、148回の新月で平均約24秒のずれになりました。初期状態と照合の両方に同じ数値暦を使った実験です。</p>
+<p>6.289度を直接与えなくても、月の進み遅れを計算できました。それでも、月が最初にどこにいて、どちらへどのくらいの速さで動いていたかは必要です。同じ重力の法則でも、出発するときの速さが違えば、月の描く軌道も変わるからです。</p>
+<p><a href="https://github.com/ozamasa/qreki/blob/master/docs/lunar-coefficients.md">数式・出典・計算速度の比較を詳しく読む</a><br><a href="https://github.com/ozamasa/qreki/blob/master/script/lunar_amplitude.rb">Rubyで係数を再計算する</a></p>
+</main><footer><a href="getsurei.html">月齢ってなんなの？</a>　 ·　<a href="index.html">月とこよみに戻る</a></footer>
+<script>
+function update(){
+ const delta=Number(document.querySelector('input:checked').value)
+ const a=22639.55+2*(0.01789+delta)
+ document.getElementById('formula').textContent='22639.55 ＋ 2 × (0.01789 '+(delta<0?'−':'＋')+' '+Math.abs(delta).toFixed(5)+')'
+ document.getElementById('answer').textContent=a.toFixed(5)+'″'
+ document.getElementById('deg').textContent=(a/3600).toFixed(8)+'°'
+}
+document.querySelectorAll('input').forEach(el=>el.addEventListener('change',update))
+update()
+</script></html>
