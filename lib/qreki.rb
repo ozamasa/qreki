@@ -65,8 +65,15 @@ module Qreki
     attr_accessor :sekki
   end
 
-  RAD_PER_DEGREE = Math::PI / 180.0  # Pi
-  JST_TO_UTC = - (9.0 / 24.0)   # タイムゾーンオフセット
+  # QREKI.AWK uses March as month 1 and starts each day at midnight.
+  GREGORIAN_CENTURY = Astronomy::CENTURY_DAYS - 1 + 1.0 / 4
+  GREGORIAN_YEAR = GREGORIAN_CENTURY / 100
+  MARCH_SCALE = 30.59
+  MARCH_EPOCH = Date.new(0, 3, 1, Date::GREGORIAN).jd - 1 - MARCH_SCALE.floor - 1
+  INVERSE_OFFSET = (49 * GREGORIAN_CENTURY).floor - MARCH_EPOCH - MARCH_SCALE.floor
+  private_constant :MARCH_EPOCH, :MARCH_SCALE, :INVERSE_OFFSET, :GREGORIAN_YEAR, :GREGORIAN_CENTURY
+  RAD_PER_DEGREE = Astronomy::RAD
+  JST_TO_UTC = -Astronomy::JST_DAYS.to_f   # タイムゾーンオフセット
   ROKUYOU = %w(大安 赤口 先勝 友引 先負 仏滅).map(&:freeze).freeze
 
   #=========================================================================
@@ -249,7 +256,7 @@ module Qreki
     # -----------------------------------------------------------------------
     # 直前の二分二至の黄経 λsun0 を求める
     # -----------------------------------------------------------------------
-    t = (tm2 + 0.5) / 36525.0 + (tm1 - 2451545.0) / 36525.0
+    t = (tm2 + 0.5) / Astronomy::CENTURY_DAYS + (tm1 - Astronomy::J2000) / Astronomy::CENTURY_DAYS
     rm_sun  = Astronomy.solar(t, algorithm)
     target_longitude = longitude * (rm_sun / longitude.to_f).to_i
 
@@ -276,8 +283,9 @@ module Qreki
       #  時刻引数の補正値 Δt
       #  delta_t = delta_rm * 365.2 / 360;
       # -------------------------------------------------------------------
-      delta_t1 = (delta_rm * 365.2 / 360.0).to_i
-      delta_t2 = (delta_rm * 365.2 / 360.0) - delta_t1
+      step = delta_rm * Astronomy::SOLAR_STEP_DAYS / 360.0
+      delta_t1 = step.to_i
+      delta_t2 = step - delta_t1
 
       # -------------------------------------------------------------------
       #  時刻引数の補正
@@ -289,9 +297,9 @@ module Qreki
         tm1 -= 1.0
         tm2 += 1.0
       end
-      break if (delta_t1 + delta_t2).abs <= 1.0 / 86400.0
+      break if (delta_t1 + delta_t2).abs <= 1.0 / Astronomy::SECONDS_PER_DAY
 
-      t = (tm2 + 0.5) / 36525.0 + (tm1 - 2451545.0) / 36525.0
+      t = (tm2 + 0.5) / Astronomy::CENTURY_DAYS + (tm1 - Astronomy::J2000) / Astronomy::CENTURY_DAYS
       rm_sun = Astronomy.solar(t, algorithm)
     end
 
@@ -339,7 +347,7 @@ module Qreki
     phase = elongation(tm, algorithm)
     return tm if phase.zero?
 
-    estimate = tm - phase * 29.530589 / 360
+    estimate = tm - phase * Astronomy::MEAN_LUNATION / 360
     left = estimate - 5
     right = [estimate + 5, tm].min
     low = elongation(left, algorithm) - 360
@@ -430,7 +438,7 @@ module Qreki
     # -----------------------------------------------------------------------
     #  比例項の計算
     # -----------------------------------------------------------------------
-    ang = normalization_angle( 36000.7695 * t )
+    ang = normalization_angle( Astronomy::SOLAR_RATE * t )
     ang = normalization_angle( ang + 280.4659 )
     th  = normalization_angle( th + ang )
 
@@ -515,7 +523,7 @@ module Qreki
     #-----------------------------------------------------------------------
     # 比例項の計算
     #-----------------------------------------------------------------------
-    ang = normalization_angle( 481267.8809 * t )
+    ang = normalization_angle( Astronomy::LUNAR_RATE * t )
     ang = normalization_angle( ang + 218.3162 )
     th  = normalization_angle( th + ang )
 
@@ -545,11 +553,11 @@ module Qreki
       mon  += 12
     end
 
-    jd  = ( 365.25 * year ).to_i
+    jd  = ( Astronomy::JULIAN_YEAR * year ).to_i
     jd += ( year / 400.0 ).to_i
     jd -= ( year / 100.0 ).to_i
-    jd += ( 30.59 * ( mon - 2 ) ).to_i
-    jd += 1721088
+    jd += ( MARCH_SCALE * ( mon - 2 ) ).to_i
+    jd += MARCH_EPOCH
     jd += day
 
     t  = sec / 3600.0
@@ -581,15 +589,15 @@ module Qreki
   def self.jd2ymdt(jd)
     time = []
 
-    x0 = ( jd + 68570.0  ).to_i
-    x1 = ( x0 / 36524.25 ).to_i
-    x2 = x0 - ( 36524.25 * x1 + 0.75 ).to_i
-    x3 = ( ( x2+1 ) / 365.2425 ).to_i
-    x4 = x2 - ( 365.25 * x3 ).to_i + 31.0
-    x5 = ( x4.to_i / 30.59 ).to_i
+    x0 = ( jd + INVERSE_OFFSET.to_f  ).to_i
+    x1 = ( x0 / GREGORIAN_CENTURY ).to_i
+    x2 = x0 - ( GREGORIAN_CENTURY * x1 + 0.75 ).to_i
+    x3 = ( ( x2+1 ) / GREGORIAN_YEAR ).to_i
+    x4 = x2 - ( Astronomy::JULIAN_YEAR * x3 ).to_i + 31.0
+    x5 = ( x4.to_i / MARCH_SCALE ).to_i
     x6 = ( x5.to_i / 11.0 ).to_i
 
-    time[2] = x4 - ( 30.59 * x5 ).to_i
+    time[2] = x4 - ( MARCH_SCALE * x5 ).to_i
     time[1] = x5 - 12 * x6 + 2
     time[0] = 100 * ( x1 - 49 ) + x3 + x6
 
@@ -603,7 +611,7 @@ module Qreki
       end
     end
 
-    tm = 86400.0 * ( jd -  jd.to_i )
+    tm = Astronomy::SECONDS_PER_DAY * ( jd -  jd.to_i )
     time[3] = (  tm / 3600.0 ).to_i
     time[4] = ( (tm - 3600.0 * time[3] ) / 60.0 ).to_i
     time[5] = (  tm - 3600.0 * time[3] - 60 * time[4] ).to_i

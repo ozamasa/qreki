@@ -16,6 +16,7 @@ end
 rows = File.readlines(File.join(__dir__, "de440s.txt"))
 abort "unexpected event count" unless rows.size == 14_695 && events.size == rows.size
 
+phase_errors = []
 errors = Hash.new { |h, k| h[k] = [] }
 rotation = Hash.new { |h, k| h[k] = [] }
 shifted = []
@@ -28,6 +29,7 @@ events.sort_by(&:first).zip(rows).each do |(time, name), line|
   delta = Qreki.delta_t(time)
   tt = millis.to_i / 1000.0
   error = (time - epoch) + delta - tt
+  phase_errors << [error.abs, time, name] if moon
   errors[moon ? name : "二十四節気"] << error.abs
   rotation[time.year / 50 * 50] << (delta - reference_dt.to_i / 1000.0).abs
   other = (epoch + tt - reference_dt.to_i / 1000.0).getlocal("+09:00")
@@ -40,6 +42,17 @@ errors.each do |name, values|
   puts format("%s n=%d mean=%.3fs max=%.3fs", name, values.size, mean, values.max)
   abort "mean error too large" if mean > (name == "二十四節気" ? 0.8 : 0.25)
 end
+# Track the distribution as well as the worst individual event.
+sorted = phase_errors.sort_by(&:first)
+values = sorted.map(&:first)
+mean = values.sum / values.size
+rms = Math.sqrt(values.sum { |e| e * e } / values.size)
+p99 = values.fetch((values.size * 0.99).ceil - 1)
+maximum, time, phase = sorted.last
+puts format("phases n=%d mean=%.6f rms=%.6f p99=%.6f max=%.6f s (%s %s JST)",
+            values.size, mean, rms, p99, maximum, time.to_date, phase)
+abort "phase distribution regression" unless mean < 0.17 && p99 < 0.54 && maximum < 1.0
+
 rotation.each do |year, values|
   puts format("%d-%d mean absolute delta T difference %.2fs", year, year + 49, values.sum / values.size)
 end

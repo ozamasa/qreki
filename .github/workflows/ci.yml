@@ -33,6 +33,11 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: '3.4'
+      - name: Verify astronomical coefficients and numeric inventory
+        run: |
+          curl -fsSL --retry 3 https://registry.npmjs.org/astronomia/-/astronomia-4.3.1.tgz -o "$RUNNER_TEMP/astronomia.tgz"
+          ruby script/coefficients.rb "$RUNNER_TEMP/astronomia.tgz"
+          ruby script/astronomy_inventory.rb
       - run: gem install when_exe -v 0.5.0 --no-document
       - name: Compare lunar phases and solar terms with JPL DE440s (offline)
         run: ruby -Ilib spec/reference/de440s.rb

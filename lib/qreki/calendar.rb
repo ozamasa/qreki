@@ -352,10 +352,10 @@ module Qreki
       original = astronomical_events(year, :original).group_by(&:last)
       # Match by event, not array index. A midnight shift can cross New Year.
       precise.map do |time, name|
-        old = original[name]&.find { |t, _| (t - time).abs < 86_400 }&.first
+        old = original[name]&.find { |t, _| (t - time).abs < Astronomy::SECONDS_PER_DAY }&.first
         unless old
           other_year = time.month == 1 ? year - 1 : year + 1
-          old = astronomical_events(other_year, :original).find { |t, n| n == name && (t - time).abs < 86_400 }&.first
+          old = astronomical_events(other_year, :original).find { |t, n| n == name && (t - time).abs < Astronomy::SECONDS_PER_DAY }&.first
         end
         raise RangeError, "unmatched event: #{name} #{time}" unless old
 
@@ -377,7 +377,7 @@ module Qreki
 
       astronomical_events(year, algorithm).filter_map do |time, name|
         offset = time.hour * 3600 + time.min * 60 + time.sec + time.subsec.to_f
-        offset -= 86_400 if offset >= 43_200
+        offset -= Astronomy::SECONDS_PER_DAY if offset >= Astronomy::SECONDS_PER_DAY / 2
         { name: name, time: time, seconds: offset } if offset.abs <= minutes * 60
       end
     end
@@ -476,15 +476,15 @@ module Qreki
 
     def observation_jd(date, hour = 12)
       case date
-      when Time then 2440587.375 + date.to_r / 86_400
-      when DateTime then (date.ajd - Rational(1, 8)).to_f
+      when Time then Astronomy::UNIX_MIDNIGHT + date.to_r / Astronomy::SECONDS_PER_DAY
+      when DateTime then (date.ajd - Astronomy::JD_OFFSET).to_f
       when Date then midnight(date) + hour / 24.0
       else raise ArgumentError, "expected Date, Time or DateTime"
       end
     end
 
     def jst_time(jd)
-      Time.at((jd - 2440587.375) * 86_400).getlocal("+09:00")
+      Time.at((jd - Astronomy::UNIX_MIDNIGHT) * Astronomy::SECONDS_PER_DAY).getlocal("+09:00")
     end
 
     def next_phase(after, index)
@@ -526,7 +526,7 @@ module Qreki
       # Estimate the middle of the target month, then step across actual
       # month boundaries. The extra month may fall anywhere in the year.
       target = [year, month, leap ? 1 : 0]
-      date = Date.new(year, 2, 15) + ((month - 1) * 29.53).round
+      date = Date.new(year, 2, 15) + ((month - 1) * Astronomy::MONTH_ESTIMATE).round
       previous_direction = nil
       5.times do
         y, l, m, day = calc_kyureki(date.year, date.month, date.day)
@@ -566,7 +566,7 @@ module Qreki
     end
 
     def centuries(tm)
-      (tm - 2451545.0 + 0.5 + JST_TO_UTC) / 36525.0
+      (tm - Astronomy::J2000 + 0.5 + JST_TO_UTC) / Astronomy::CENTURY_DAYS
     end
 
     # Solar longitude advances less than one 15-degree sector in 14 days.

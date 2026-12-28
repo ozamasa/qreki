@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "date"
 require "qreki/coefficients"
 
 module Qreki
@@ -36,17 +37,43 @@ module Qreki
       end
     end
 
+    # Dimensions and epochs. See docs/astronomy.md for derivations.
     RAD = Math::PI / 180.0
-    ARCSECOND = RAD / 3600
-    CENTURY_SECONDS = 86_400.0 * 36_525
+    ARCSECOND = RAD / (60 * 60)
+    SECONDS_PER_DAY = 24 * 60 * 60
+    JULIAN_YEAR = 365 + 1.0 / 4
+    CENTURY_DAYS = 100 * JULIAN_YEAR
+    CENTURY_SECONDS = CENTURY_DAYS * SECONDS_PER_DAY
+    J2000 = Date.new(2000, 1, 1).jd.to_f # astronomical JD at noon
+    JST_DAYS = Rational(9, 24)
+    JD_OFFSET = Rational(1, 2) - JST_DAYS
+    UNIX_MIDNIGHT = (Date.new(1970, 1, 1).ajd - JD_OFFSET).to_f
+    FIRST_YEAR = 1900
+    END_YEAR = 2100
+    bounds = [FIRST_YEAR, END_YEAR].map do |year|
+      (Date.new(year, 1, 1).ajd - JST_DAYS - J2000) / CENTURY_DAYS
+    end
+    PRECISE = (bounds.first...bounds.last)
 
-    # Julian centuries at local midnight JST on Jan 1, 1900 and 2100.
-    PRECISE = ((2415020 - 2451544.875) / 36525...(2488069 - 2451544.875) / 36525)
+    # Legacy mean angular rates in degrees per Julian century. Both
+    # solvers only use the periods as step estimates, never as event dates.
+    SOLAR_RATE = 36_000.7695
+    LUNAR_RATE = 481_267.8809
+    MEAN_LUNATION = (360 * CENTURY_DAYS / (LUNAR_RATE - SOLAR_RATE)).round(6)
+    MONTH_ESTIMATE = MEAN_LUNATION.round(2)
+    SOLAR_STEP_DAYS = (360 * CENTURY_DAYS / SOLAR_RATE).round(1)
+
+    AU_KM = 149_597_870_700 / 1000.0
+    LIGHT_KM_S = 299_792_458 / 1000.0
+    FRAME_OFFSET = 0.09033 # arcsec
+    PRECESSION_ADJUSTMENT = 0.29965 # arcsec/century
+    LUNAR_PRECESSION = 5029.0966 - PRECESSION_ADJUSTMENT
+    ABERRATION = 20.4898 # arcsec at 1 au
 
     def correction(t)
       # Keep fractional Julian years for the polynomial, including the
       # few hours where a Julian year differs from the civil year.
-      delta_t((2000 + 100*t).clamp(1900.0, 2100.0.prev_float)) if PRECISE.cover?(t)
+      delta_t((2000 + 100*t).clamp(FIRST_YEAR.to_f, END_YEAR.to_f.prev_float)) if PRECISE.cover?(t)
     end
 
     def solar(t, algorithm)
@@ -56,11 +83,20 @@ module Qreki
       ((sun(tt) + nutation(tt)) / RAD) % 360
     end
 
+    # One light-time step using geocentric distance at reception (TT).
+    def lunar_light_seconds(tt)
+      lunar_sum(MOON_DISTANCE, tt) / LIGHT_KM_S
+    end
+
+    def lunar_emission(tt)
+      tt - lunar_light_seconds(tt) / CENTURY_SECONDS
+    end
+
     def angles(t, algorithm)
       if algorithm == :precise && PRECISE.cover?(t)
         tt = t + correction(t) / CENTURY_SECONDS
-        # Common nutation cancels. Mean lunar light travel time is 1.28 s.
-        [(sun(tt) / RAD) % 360, (moon(tt - 1.28 / CENTURY_SECONDS) / RAD) % 360]
+        # Common nutation cancels.
+        [(sun(tt) / RAD) % 360, (moon(lunar_emission(tt)) / RAD) % 360]
       else
         [Qreki.longitude_sun(t), Qreki.longitude_moon(t)]
       end
@@ -78,12 +114,12 @@ module Qreki
     def sun(t)
       radius = earth(EARTH_RADIUS, t / 10.0)
       # Frame offset, precession rate correction and annual aberration.
-      correction = (0.09033 + 0.29965*t + 20.4898/radius) * ARCSECOND
+      correction = (FRAME_OFFSET + PRECESSION_ADJUSTMENT*t + ABERRATION/radius) * ARCSECOND
       earth(EARTH_LONGITUDE, t / 10.0) + Math::PI - correction
     end
 
     def moon(t)
-      precession = t*(5028.79695 + t*(1.112 + t*(0.000077 - 0.00002353*t)))
+      precession = t*(LUNAR_PRECESSION + t*(1.112 + t*(0.000077 - 0.00002353*t)))
       longitude = 0.0
       MOON_LONGITUDE.reverse_each do |rows|
         longitude = longitude*t + lunar_sum(rows, t)
@@ -96,10 +132,10 @@ module Qreki
     # Geocentric phase angle from the Sun-Earth-Moon triangle.
     def illumination(t, elongation)
       tt = t + correction(t).to_f / CENTURY_SECONDS
-      emitted = tt - 1.28 / CENTURY_SECONDS
+      emitted = lunar_emission(tt)
       latitude = lunar_sum(MOON_LATITUDE, emitted) * ARCSECOND
       distance = lunar_sum(MOON_DISTANCE, emitted)
-      radius = earth(EARTH_RADIUS, tt / 10.0) * 149_597_870.7
+      radius = earth(EARTH_RADIUS, tt / 10.0) * AU_KM
       cosine = Math.cos(latitude) * Math.cos(elongation * RAD)
       sine = Math.sqrt([0.0, 1 - cosine*cosine].max)
       phase = Math.atan2(radius*sine, distance - radius*cosine)

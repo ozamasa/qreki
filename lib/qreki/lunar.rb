@@ -233,7 +233,7 @@ module Qreki
 
     def conjunction(date)
       start = midnight(date)
-      seconds = (Qreki.calc_saku(start + 2) - start) * 86_400
+      seconds = (Qreki.calc_saku(start + 2) - start) * Astronomy::SECONDS_PER_DAY
       Time.new(date.year, date.month, date.day, 0, 0, 0, "+09:00") + seconds.round
     end
   end
